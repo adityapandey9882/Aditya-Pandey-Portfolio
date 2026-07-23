@@ -259,6 +259,36 @@ export default function AdminPersonal() {
         <div>
           <Field label="Hero Description" id="hero-desc" value={draftData.heroContent.description} placeholder="Short intro paragraph on home page..." onChange={v => setHero(h => ({ ...h, description: v }))} multiline />
         </div>
+
+        {/* Toggle Switch for Hero Profile Photo / Orbiting Badges Block */}
+        <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between">
+          <div className="space-y-0.5">
+            <label className="block text-xs font-semibold text-[var(--foreground)]">
+              Show Profile Photo & Orbiting Tech Badges Block
+            </label>
+            <p className="text-[11px] text-[var(--muted-foreground)]">
+              Enable or disable the animated profile photo avatar and orbiting badges on home page hero section.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setHero((h) => ({
+                ...h,
+                showProfileBlock: h.showProfileBlock === false ? true : false,
+              }))
+            }
+            className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+              draftData.heroContent.showProfileBlock !== false ? "bg-indigo-600" : "bg-slate-700"
+            }`}
+          >
+            <span
+              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                draftData.heroContent.showProfileBlock !== false ? "translate-x-5" : "translate-x-0"
+              }`}
+            />
+          </button>
+        </div>
       </div>
 
       <div className="card space-y-4">
