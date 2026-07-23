@@ -13,8 +13,11 @@ interface BiometricModalProps {
 export default function BiometricModal({ onSuccess, onClose }: BiometricModalProps) {
   const [status, setStatus] = useState<"idle" | "initiating" | "waiting" | "approved" | "rejected" | "expired" | "error">("idle");
   const [message, setMessage] = useState("🛡️ Stealth Security Guard Active. Confirm mobile authorization.");
-  const [mode, setMode] = useState<"phone" | "password">("phone");
+  const [mode, setMode] = useState<"phone" | "master_key" | "login">("phone");
   const [phoneTapCount, setPhoneTapCount] = useState(0);
+
+  // Master Key Input State
+  const [masterKeyInput, setMasterKeyInput] = useState("");
 
   // Login Form States
   const [adminEmail, setAdminEmail] = useState("aditya@admin.com");
@@ -108,7 +111,9 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
             setStatus("approved");
             setMessage("✅ Mobile Authorization Approved! Opening Login Page...");
             setTimeout(() => {
-              setMode("password");
+              setMode("login");
+              setStatus("idle");
+              setMessage("");
             }, 800);
           } else if (data.status === "REJECTED") {
             if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
@@ -126,8 +131,38 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
     }, 3500);
   };
 
-  // Handle Admin Credentials (.env Email & Password) Verification
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  // Step 1: Handle Emergency Master Key Verification -> Opens Second Screen (Admin Login Page)
+  const handleMasterKeySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const storedPin = typeof window !== "undefined" ? localStorage.getItem("admin_master_pin") : null;
+    const envPass = ADMIN_PASSWORD.trim();
+    const explicitEnvPass = "aditya@63076";
+    const defaultPass = "aditya@admin2024";
+
+    const inputPin = masterKeyInput.trim();
+
+    const isValid =
+      (storedPin && inputPin === storedPin.trim()) ||
+      inputPin === envPass ||
+      inputPin === explicitEnvPass ||
+      inputPin === defaultPass;
+
+    if (isValid) {
+      setStatus("approved");
+      setMessage("✅ Master Security Key Verified! Opening Admin Login Page...");
+      setTimeout(() => {
+        setMode("login");
+        setStatus("idle");
+        setMessage("");
+      }, 700);
+    } else {
+      setStatus("error");
+      setMessage("Incorrect Master Recovery Security Key.");
+    }
+  };
+
+  // Step 2: Handle Final Admin Credentials (.env Email & Password) Verification -> Unlocks CMS Dashboard
+  const handleFinalLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const storedPin = typeof window !== "undefined" ? localStorage.getItem("admin_master_pin") : null;
     const validEmail = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "aditya@admin.com").trim().toLowerCase();
@@ -194,11 +229,13 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
           <p className="text-xs text-slate-400 mt-1">
             {mode === "phone"
               ? "Confirm authorization on your mobile device."
+              : mode === "master_key"
+              ? "Enter your Master Security Key to proceed."
               : "Enter your Admin Email & Password to unlock."}
           </p>
         </div>
 
-        {/* PHONE / EMAIL APPROVAL MODE */}
+        {/* MODE 1: PHONE / EMAIL APPROVAL MODE */}
         {mode === "phone" ? (
           <div className="flex flex-col items-center space-y-6">
             {/* Secret Tap Target Phone Icon */}
@@ -232,7 +269,7 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
               </div>
             </div>
 
-            {/* Status Message (Invisible Click Count) */}
+            {/* Status Message */}
             {message && (
               <div
                 className={`text-xs font-semibold px-4 py-2.5 rounded-xl border text-center max-w-xs ${
@@ -267,21 +304,81 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
               </div>
             )}
 
-            {/* Direct Password Login Option */}
+            {/* Emergency Master Key Gateway Button */}
             <div className="w-full pt-1 text-center">
               <button
                 type="button"
-                onClick={() => setMode("password")}
+                onClick={() => {
+                  setMode("master_key");
+                  setStatus("idle");
+                  setMessage("");
+                }}
                 className="text-xs text-slate-400 hover:text-white font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 <KeyRound className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Enter Admin Password Directly</span>
+                <span>🔑 Use Emergency Master Security Key</span>
               </button>
             </div>
           </div>
+        ) : mode === "master_key" ? (
+          /* MODE 2: EMERGENCY MASTER KEY VERIFICATION GATEWAY */
+          <form onSubmit={handleMasterKeySubmit} className="space-y-4">
+            <div>
+              <label htmlFor="master-key-input" className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Master Security Key
+              </label>
+              <div className="relative">
+                <input
+                  id="master-key-input"
+                  type="password"
+                  value={masterKeyInput}
+                  onChange={(e) => setMasterKeyInput(e.target.value)}
+                  placeholder="Enter master key to unlock login page"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-indigo-500 transition-colors"
+                  required
+                  autoFocus
+                />
+                <Lock className="w-4 h-4 text-slate-500 absolute right-3.5 top-3.5" />
+              </div>
+            </div>
+
+            {message && (
+              <div
+                className={`text-xs font-semibold px-3 py-2 rounded-lg border text-center ${
+                  status === "error"
+                    ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                    : status === "approved"
+                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                    : "bg-indigo-500/10 border-indigo-500/30 text-indigo-300"
+                }`}
+              >
+                {message}
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("phone");
+                  setStatus("idle");
+                  setMessage("🛡️ Stealth Security Guard Active. Confirm mobile authorization.");
+                }}
+                className="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition-colors"
+              >
+                Back to Phone Tap
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-all shadow-lg shadow-indigo-600/30"
+              >
+                Verify Master Key
+              </button>
+            </div>
+          </form>
         ) : (
-          /* ADMIN EMAIL & PASSWORD LOGIN FORM MODE */
-          <form onSubmit={handlePasswordSubmit} className="space-y-4">
+          /* MODE 3: SECOND SCREEN - ADMIN EMAIL & PASSWORD LOGIN FORM MODE */
+          <form onSubmit={handleFinalLoginSubmit} className="space-y-4">
             <div>
               <label htmlFor="admin-email" className="block text-xs font-semibold text-slate-300 mb-1.5">
                 Admin Email
@@ -336,10 +433,14 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
             <div className="flex gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setMode("phone")}
+                onClick={() => {
+                  setMode("phone");
+                  setStatus("idle");
+                  setMessage("🛡️ Stealth Security Guard Active. Confirm mobile authorization.");
+                }}
                 className="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition-colors"
               >
-                Back to Phone Tap
+                Back to Start
               </button>
               <button
                 type="submit"
