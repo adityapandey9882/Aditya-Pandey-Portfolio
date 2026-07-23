@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Home, AlertCircle, ShieldAlert, Sparkles } from "lucide-react";
+import { Home, ShieldAlert } from "lucide-react";
 
 interface Stealth404Props {
   onUnlockTrigger: () => void;
@@ -18,7 +18,9 @@ export default function Stealth404({ onUnlockTrigger }: Stealth404Props) {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.has("unlock") || params.has("key") || params.has("secret") || params.has("admin")) {
-        onUnlockTrigger();
+        setTimeout(() => {
+          onUnlockTrigger();
+        }, 0);
       }
     }
   }, [onUnlockTrigger]);
@@ -42,14 +44,16 @@ export default function Stealth404({ onUnlockTrigger }: Stealth404Props) {
       10
     );
 
-    setTapCount((prev) => {
-      const next = prev + 1;
-      if (next >= requiredClicks) {
+    const nextCount = tapCount + 1;
+
+    if (nextCount >= requiredClicks) {
+      setTapCount(0);
+      setTimeout(() => {
         onUnlockTrigger();
-        return 0;
-      }
-      return next;
-    });
+      }, 0);
+    } else {
+      setTapCount(nextCount);
+    }
 
     if (tapTimeoutRef.current) clearTimeout(tapTimeoutRef.current);
     tapTimeoutRef.current = setTimeout(() => {

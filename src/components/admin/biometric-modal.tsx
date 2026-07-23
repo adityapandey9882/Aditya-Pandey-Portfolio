@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Shield, KeyRound, CheckCircle2, AlertCircle, X, Smartphone, ExternalLink, RefreshCw, Lock } from "lucide-react";
+import { Shield, KeyRound, CheckCircle2, AlertCircle, X, Smartphone, ExternalLink, Lock } from "lucide-react";
 import { ADMIN_PASSWORD } from "@/lib/utils";
 
 interface BiometricModalProps {
@@ -15,13 +15,12 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
   const [message, setMessage] = useState("Initializing phone verification...");
   const [mode, setMode] = useState<"phone" | "password">("phone");
   const [masterPassword, setMasterPassword] = useState("");
-  const [requestId, setRequestId] = useState<string | null>(null);
   const [approvalUrl, setApprovalUrl] = useState<string | null>(null);
-  const [telegramSent, setTelegramSent] = useState(false);
+  const [isConfigured, setIsConfigured] = useState(false);
 
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Automatically trigger phone approval request on mount
+  // Automatically trigger phone/email approval request silently on mount
   useEffect(() => {
     triggerPhoneApproval();
 
@@ -32,7 +31,7 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
 
   const triggerPhoneApproval = async () => {
     setStatus("initiating");
-    setMessage("Sending login request to your phone...");
+    setMessage("Delivering security alert to your phone...");
 
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
 
@@ -43,30 +42,45 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
       const data = await res.json();
 
       if (data.success && data.requestId) {
-        setRequestId(data.requestId);
         setApprovalUrl(data.approvalUrl);
-        setTelegramSent(!!data.telegramSent);
+        const hasService = !!(data.emailSent || data.telegramSent);
+        setIsConfigured(hasService);
+
         setStatus("waiting");
-        setMessage(
-          data.telegramSent
-            ? "📲 Telegram Alert sent to your phone! Tap Approve on phone."
-            : "📲 Login request sent to phone! Tap Approve on phone."
-        );
+        if (hasService) {
+          setMessage("📧 Authorization request sent to your Email! Open email & tap Approve.");
+        } else {
+          setMessage("⚠️ Email SMTP credentials missing in .env file. Tap link below to test approval:");
+        }
 
         // Start polling status every 1.5 seconds
         startPolling(data.requestId);
       } else {
         setStatus("error");
-        setMessage("Failed to initiate phone verification request.");
+        setMessage("Failed to send phone authorization request.");
       }
     } catch {
       setStatus("error");
-      setMessage("Network error starting phone approval.");
+      setMessage("Network error starting authorization.");
     }
   };
 
   const startPolling = (id: string) => {
+    let attempts = 0;
+    const maxAttempts = 25; // Stop polling after ~1.5 mins max
+
     pollIntervalRef.current = setInterval(async () => {
+      // Pause if tab is hidden or max attempts reached
+      if (typeof document !== "undefined" && document.hidden) return;
+
+      attempts += 1;
+      if (attempts > maxAttempts) {
+        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+        setStatus("expired");
+        setMessage("⏰ Polling timed out. Perform secret gesture to retry.");
+        return;
+      }
+
       try {
         const res = await fetch(`/api/admin/check-approval?id=${id}`);
         const data = await res.json();
@@ -75,7 +89,7 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
           if (data.status === "APPROVED") {
             if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
             setStatus("approved");
-            setMessage("✅ Approved on phone! Unlocking Admin Dashboard...");
+            setMessage("✅ Approved! Unlocking Admin Dashboard...");
             setTimeout(() => {
               onSuccess();
             }, 800);
@@ -86,13 +100,13 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
           } else if (data.status === "EXPIRED") {
             if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
             setStatus("expired");
-            setMessage("⏰ Request expired. Click retry to send new alert.");
+            setMessage("⏰ Request expired. Perform secret gesture again.");
           }
         }
       } catch (err) {
         console.warn("Polling error:", err);
       }
-    }, 1500);
+    }, 3500); // 3.5s interval to keep terminal clean
   };
 
   // Handle Master Password / Recovery PIN Fallback
@@ -146,21 +160,21 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold mb-3">
             <Shield className="w-3.5 h-3.5" />
-            <span>Stealth Phone Security Guard</span>
+            <span>Stealth Security Guard</span>
           </div>
           <h2 className="text-2xl font-black text-white">Admin Security Verification</h2>
           <p className="text-xs text-slate-400 mt-1">
             {mode === "phone"
-              ? "Confirm login approval on your mobile phone."
+              ? "Confirm authorization on your mobile device."
               : "Enter your Master Admin Security Key."}
           </p>
         </div>
 
-        {/* PHONE APPROVAL MODE */}
+        {/* PHONE / EMAIL APPROVAL MODE */}
         {mode === "phone" ? (
           <div className="flex flex-col items-center space-y-6">
-            {/* Animated Phone Approval Pulse Icon */}
-            <div className="relative group cursor-pointer" onClick={triggerPhoneApproval}>
+            {/* Animated Pulsing Shield Icon */}
+            <div className="relative group">
               <div
                 className={`w-32 h-32 rounded-full border-2 border-indigo-500/30 flex items-center justify-center transition-all ${
                   status === "waiting" || status === "initiating" ? "animate-ping opacity-30" : ""
@@ -173,7 +187,7 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
                     ? "bg-emerald-500/20 border-2 border-emerald-500 text-emerald-400 shadow-xl shadow-emerald-500/30"
                     : status === "rejected" || status === "expired" || status === "error"
                     ? "bg-rose-500/20 border-2 border-rose-500 text-rose-400 shadow-xl shadow-rose-500/30"
-                    : "bg-indigo-500/10 border-2 border-indigo-500/40 text-indigo-400 hover:scale-105 shadow-xl shadow-indigo-500/20"
+                    : "bg-indigo-500/10 border-2 border-indigo-500/40 text-indigo-400 shadow-xl shadow-indigo-500/20"
                 }`}
               >
                 {status === "approved" ? (
@@ -194,6 +208,8 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
                     ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
                     : status === "rejected" || status === "expired" || status === "error"
                     ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                    : !isConfigured
+                    ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
                     : "bg-indigo-500/10 border-indigo-500/30 text-indigo-300"
                 }`}
               >
@@ -201,45 +217,33 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
               </div>
             )}
 
-            {/* Direct Link Preview / Resend Button */}
-            {approvalUrl && status === "waiting" && (
-              <div className="w-full bg-slate-800/60 border border-slate-700/60 rounded-xl p-3 text-center">
-                <p className="text-[11px] text-slate-400 mb-1.5">
-                  {telegramSent
-                    ? "Check Telegram on your phone or use direct link below:"
-                    : "Open this approval link on your phone:"}
+            {/* Test Link if SMTP/Telegram is not configured in .env */}
+            {approvalUrl && !isConfigured && status === "waiting" && (
+              <div className="w-full bg-slate-800/80 border border-amber-500/30 rounded-xl p-3 text-center space-y-2">
+                <p className="text-[11px] text-amber-200/90 font-medium">
+                  Direct Test Link (Tap on mobile browser to approve):
                 </p>
                 <a
                   href={approvalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 underline font-medium truncate max-w-full"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition-colors"
                 >
-                  <span>Open Mobile Approval Page</span>
+                  <span>Open Mobile Approval Link</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
             )}
 
-            {/* Main Action Buttons */}
-            <div className="w-full space-y-3">
-              <button
-                type="button"
-                onClick={triggerPhoneApproval}
-                disabled={status === "initiating"}
-                className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50"
-              >
-                <RefreshCw className={`w-4 h-4 ${status === "initiating" ? "animate-spin" : ""}`} />
-                <span>Resend Request to Phone</span>
-              </button>
-
+            {/* Emergency Fallback Link (Discrete) */}
+            <div className="w-full pt-1 text-center">
               <button
                 type="button"
                 onClick={() => setMode("password")}
-                className="w-full py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-medium border border-slate-700 flex items-center justify-center gap-2 transition-all"
+                className="text-[11px] text-slate-500 hover:text-slate-300 font-medium inline-flex items-center gap-1.5 transition-colors"
               >
-                <KeyRound className="w-3.5 h-3.5" />
-                <span>Use Master Password Fallback</span>
+                <KeyRound className="w-3 h-3" />
+                <span>Use Emergency Master Key</span>
               </button>
             </div>
           </div>
@@ -298,7 +302,7 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
         <div className="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500">
           <span className="flex items-center gap-1">
             <Smartphone className="w-3 h-3 text-indigo-400" />
-            Direct Phone Approval Guard
+            Silent Phone Approval Guard
           </span>
           <span>Encrypted Session</span>
         </div>
