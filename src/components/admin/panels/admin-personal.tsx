@@ -61,6 +61,13 @@ export default function AdminPersonal() {
     setTimeout(() => setPinSaved(false), 2000);
   };
 
+  const resetPin = () => {
+    localStorage.removeItem("admin_master_pin");
+    setCustomPin("");
+    setPinSaved(true);
+    setTimeout(() => setPinSaved(false), 2000);
+  };
+
   const setInfo = (updater: (prev: PersonalInfo) => PersonalInfo) => {
     setDraftData(prev => ({
       ...prev,
@@ -134,23 +141,35 @@ export default function AdminPersonal() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={savePin}
-            className={`btn ${pinSaved ? "bg-emerald-500 text-white" : "btn-primary"} h-10 flex items-center gap-2 flex-shrink-0`}
-          >
-            {pinSaved ? (
-              <>
-                <Check className="w-4 h-4" />
-                <span>Security Saved!</span>
-              </>
-            ) : (
-              <>
-                <KeyRound className="w-4 h-4" />
-                <span>Save Security Settings</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              type="button"
+              onClick={savePin}
+              className={`btn ${pinSaved ? "bg-emerald-500 text-white" : "btn-primary"} h-10 flex items-center gap-2`}
+            >
+              {pinSaved ? (
+                <>
+                  <Check className="w-4 h-4" />
+                  <span>Saved!</span>
+                </>
+              ) : (
+                <>
+                  <KeyRound className="w-4 h-4" />
+                  <span>Save Password</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={resetPin}
+              className="btn btn-secondary h-10 flex items-center gap-1.5 text-xs text-rose-400 hover:text-rose-300"
+              title="Reset to default env password"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          </div>
         </div>
 
         {/* Secret Gesture Rapid Clicks Threshold Setting */}
