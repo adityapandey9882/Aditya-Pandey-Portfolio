@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { usePortfolio } from "@/lib/portfolio-context";
 import { Experience } from "@/types";
 import { Plus, Trash2, ChevronDown, ChevronUp } from "lucide-react";
@@ -13,12 +13,19 @@ function newExp(): Experience {
 }
 
 export default function AdminExperience() {
-  const { data, updateData } = usePortfolio();
-  const [experiences, setExperiences] = useState<Experience[]>([...data.experiences]);
+  const { draftData, setDraftData, saveChanges } = usePortfolio();
+  const experiences = draftData.experiences;
   const [expanded, setExpanded] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  const save = () => { updateData({ ...data, experiences }); setSaved(true); setTimeout(() => setSaved(false), 2000); };
+  const setExperiences = (updater: React.SetStateAction<Experience[]>) => {
+    setDraftData(prev => ({
+      ...prev,
+      experiences: typeof updater === "function" ? updater(prev.experiences) : updater
+    }));
+  };
+
+  const save = () => { saveChanges(); setSaved(true); setTimeout(() => setSaved(false), 2000); };
   const update = (id: string, field: keyof Experience, value: unknown) =>
     setExperiences(e => e.map(ex => ex.id === id ? { ...ex, [field]: value } : ex));
   const remove = (id: string) => setExperiences(e => e.filter(ex => ex.id !== id));
@@ -55,12 +62,13 @@ export default function AdminExperience() {
             {expanded === exp.id && (
               <div className="mt-4 pt-4 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
-                  ["Role", "role"], ["Company", "company"], ["Company URL", "companyUrl"], ["Location", "location"],
-                  ["Start Date", "startDate"], ["End Date (or Present)", "endDate"],
-                ].map(([label, field]) => (
+                  ["Role", "role", "e.g. Software Developer"], ["Company", "company", "e.g. Google Inc."],
+                  ["Company URL", "companyUrl", "https://company.com"], ["Location", "location", "e.g. Remote, India"],
+                  ["Start Date", "startDate", "e.g. Jan 2024"], ["End Date (or Present)", "endDate", "e.g. Present"],
+                ].map(([label, field, placeholder]) => (
                   <div key={field}>
                     <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">{label}</label>
-                    <input className="input" value={(exp[field as keyof Experience] as string) || ""}
+                    <input className="input" placeholder={placeholder} value={(exp[field as keyof Experience] as string) || ""}
                       onChange={e => update(exp.id, field as keyof Experience, e.target.value)} />
                   </div>
                 ))}
@@ -73,12 +81,13 @@ export default function AdminExperience() {
                 <div className="col-span-full">
                   <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">Responsibilities (one per line)</label>
                   <textarea rows={4} className="input resize-none font-mono text-xs"
+                    placeholder="Developed REST APIs using Spring Boot&#10;Collaborated with frontend team&#10;Wrote unit tests"
                     value={exp.responsibilities.join("\n")}
                     onChange={e => update(exp.id, "responsibilities", e.target.value.split("\n").filter(Boolean))} />
                 </div>
                 <div className="col-span-full">
                   <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">Tech Used (comma separated)</label>
-                  <input className="input" value={exp.techUsed.join(", ")}
+                  <input className="input" placeholder="Java, Spring Boot, React, MySQL" value={exp.techUsed.join(", ")}
                     onChange={e => update(exp.id, "techUsed", e.target.value.split(",").map(s => s.trim()).filter(Boolean))} />
                 </div>
               </div>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { PortfolioProvider } from "@/lib/portfolio-context";
@@ -7,6 +7,15 @@ import ConditionalLayout from "@/components/providers/conditional-layout";
 import JsonLd from "@/components/seo/json-ld";
 
 const { seoConfig, personalInfo } = defaultPortfolioData;
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#030712" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(seoConfig.siteUrl),
@@ -46,16 +55,26 @@ export const metadata: Metadata = {
     images: [seoConfig.ogImage],
     creator: seoConfig.twitterHandle,
   },
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/icon.png",
+  },
   alternates: {
     canonical: seoConfig.siteUrl,
   },
+  category: "technology",
+  ...(seoConfig.googleVerification ? {
+    verification: {
+      google: seoConfig.googleVerification,
+    },
+  } : {}),
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className="scroll-smooth" data-scroll-behavior="smooth">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link

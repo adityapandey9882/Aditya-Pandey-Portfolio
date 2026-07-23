@@ -6,7 +6,7 @@ import {
   User, Code2, Folder, Briefcase, GraduationCap, Award,
   Star, Settings, Download, Upload, RotateCcw,
   Save, LogOut, ChevronRight, Home, PanelLeftClose, PanelLeft,
-  CheckCircle2, AlertTriangle
+  CheckCircle2, AlertTriangle, Share2
 } from "lucide-react";
 import Link from "next/link";
 import { usePortfolio } from "@/lib/portfolio-context";
@@ -18,9 +18,11 @@ import AdminEducation from "./panels/admin-education";
 import AdminCertifications from "./panels/admin-certifications";
 import AdminTestimonials from "./panels/admin-testimonials";
 import AdminSEO from "./panels/admin-seo";
+import AdminSocial from "./panels/admin-social";
 
 const NAV_ITEMS = [
   { id: "personal", label: "Personal Info", icon: User, color: "text-indigo-400" },
+  { id: "social", label: "Social Media", icon: Share2, color: "text-pink-400" },
   { id: "skills", label: "Skills", icon: Code2, color: "text-purple-400" },
   { id: "projects", label: "Projects", icon: Folder, color: "text-cyan-400" },
   { id: "experience", label: "Experience", icon: Briefcase, color: "text-emerald-400" },
@@ -32,11 +34,15 @@ const NAV_ITEMS = [
 
 type ToastState = { type: "success" | "error" | "warning"; msg: string } | null;
 
-export default function AdminDashboard() {
+interface AdminDashboardProps {
+  onLock?: () => void;
+}
+
+export default function AdminDashboard({ onLock }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState("personal");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [toast, setToast] = useState<ToastState>(null);
-  const { exportJSON, importJSON, resetData } = usePortfolio();
+  const { exportJSON, importJSON, resetData, saveChanges } = usePortfolio();
 
   const showToast = (type: "success" | "error" | "warning", msg: string) => {
     setToast({ type, msg });
@@ -65,13 +71,16 @@ export default function AdminDashboard() {
     }
   };
 
+
   const handleSave = () => {
+    saveChanges();
     showToast("success", "Changes saved successfully!");
   };
 
   const renderPanel = () => {
     switch (activeTab) {
       case "personal": return <AdminPersonal />;
+      case "social": return <AdminSocial />;
       case "skills": return <AdminSkills />;
       case "projects": return <AdminProjects />;
       case "experience": return <AdminExperience />;
@@ -86,7 +95,7 @@ export default function AdminDashboard() {
   const activeItem = NAV_ITEMS.find(n => n.id === activeTab);
 
   return (
-    <div className="min-h-screen admin-dash-bg flex flex-col">
+    <div className="h-screen max-h-screen overflow-hidden admin-dash-bg flex flex-col">
       {/* Toast notification */}
       <AnimatePresence>
         {toast && (
@@ -112,8 +121,8 @@ export default function AdminDashboard() {
         {/* Left: Logo + Breadcrumb */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-              <Code2 className="w-4 h-4 text-white" />
+            <div className="h-11 w-auto flex-shrink-0 flex items-center justify-center">
+              <img src="/images/logo.png" alt="Logo" className="h-full w-auto object-contain" />
             </div>
             <span className="font-bold text-sm text-white hidden sm:block">Portfolio</span>
           </div>
@@ -225,6 +234,10 @@ export default function AdminDashboard() {
             </button>
             <Link
               href="/"
+              onClick={() => {
+                sessionStorage.removeItem("admin_authenticated");
+                if (onLock) onLock();
+              }}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-600 hover:text-red-400 hover:bg-red-500/5 transition-all"
             >
               <LogOut className="w-4 h-4 flex-shrink-0" />

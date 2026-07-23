@@ -23,7 +23,7 @@ export default function ContactSection() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const { name, email, subject, message } = form;
-    const mailtoLink = `mailto:${personalInfo.email}?subject=${encodeURIComponent(subject || `Message from ${name}`)}&body=${encodeURIComponent(`Hi Aditya,\n\n${message}\n\nBest regards,\n${name}\n${email}`)}`;
+    const mailtoLink = `mailto:${personalInfo.email}?subject=${encodeURIComponent(subject || `Message from ${name}`)}&body=${encodeURIComponent(`Hi ${personalInfo.name.split(" ")[0]},\n\n${message}\n\nBest regards,\n${name}\n${email}`)}`;
     window.location.href = mailtoLink;
   };
 

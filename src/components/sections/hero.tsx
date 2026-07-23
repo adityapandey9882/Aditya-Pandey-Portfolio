@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { motion, type Variants } from "framer-motion";
 import { Download, ArrowRight, Terminal, Sparkles, Mail, Code2, Server, Layers } from "lucide-react";
 import { GithubIcon, LinkedInIcon } from "@/components/ui/social-icons";
@@ -32,28 +32,51 @@ const TECH_CHIPS = [
   { label: "MySQL", pos: "bottom-2 left-6", delay: 1.5, color: "from-blue-500/20 to-indigo-500/20 border-blue-500/30 text-blue-400", dot: "bg-blue-400" },
 ];
 
-// Particle dots for background
-const PARTICLES = Array.from({ length: 30 }, (_, i) => ({
-  id: i,
-  x: Math.random() * 100,
-  y: Math.random() * 100,
-  size: Math.random() * 2 + 1,
-  duration: Math.random() * 8 + 6,
-  delay: Math.random() * 4,
-  opacity: Math.random() * 0.4 + 0.1,
-}));
+interface Particle {
+  id: number;
+  x: number;
+  y: number;
+  size: number;
+  duration: number;
+  delay: number;
+  opacity: number;
+}
 
 export default function HeroSection() {
   const { data } = usePortfolio();
   const { personalInfo, socialLinks, heroContent } = data;
+  const showProfileBlock = heroContent.showProfileBlock !== false;
+
+  const typingTitles = useMemo(() => {
+    return (heroContent.typingTitles && heroContent.typingTitles.length > 0)
+      ? heroContent.typingTitles
+      : TYPING_TITLES;
+  }, [heroContent.typingTitles]);
+
   const [titleIdx, setTitleIdx] = useState(0);
   const [displayText, setDisplayText] = useState("");
   const [phase, setPhase] = useState<"typing" | "pausing" | "deleting">("typing");
   const [charIdx, setCharIdx] = useState(0);
   const animRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [particles, setParticles] = useState<Particle[]>([]);
 
   useEffect(() => {
-    const currentTitle = TYPING_TITLES[titleIdx];
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setParticles(
+      Array.from({ length: 10 }, (_, i) => ({
+        id: i,
+        x: Math.random() * 100,
+        y: Math.random() * 100,
+        size: Math.random() * 2 + 1,
+        duration: Math.random() * 8 + 6,
+        delay: Math.random() * 4,
+        opacity: Math.random() * 0.3 + 0.1,
+      }))
+    );
+  }, []);
+
+  useEffect(() => {
+    const currentTitle = typingTitles[titleIdx] || "";
     let timeout: ReturnType<typeof setTimeout>;
 
     if (phase === "typing") {
@@ -74,14 +97,15 @@ export default function HeroSection() {
           setCharIdx((c) => c - 1);
         }, 35);
       } else {
-        setTitleIdx((i) => (i + 1) % TYPING_TITLES.length);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setTitleIdx((i) => (i + 1) % typingTitles.length);
         setPhase("typing");
         return;
       }
     }
     animRef.current = timeout;
     return () => clearTimeout(timeout);
-  }, [phase, charIdx, titleIdx]);
+  }, [phase, charIdx, titleIdx, typingTitles]);
 
   const socials = [
     { Icon: GithubIcon, href: socialLinks.github, label: "GitHub", hoverClass: "hover:text-white hover:bg-gray-800 hover:border-gray-800" },
@@ -90,7 +114,7 @@ export default function HeroSection() {
   ];
 
   return (
-    <section id="home" className="relative min-h-screen flex items-center justify-center overflow-hidden bg-[var(--background)]" aria-label="Hero section">
+    <section id="home" className="relative min-h-screen flex flex-col overflow-hidden bg-[var(--background)]" aria-label="Hero section">
       {/* Animated particle background */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         {/* Gradient orbs */}
@@ -108,7 +132,7 @@ export default function HeroSection() {
         />
 
         {/* Floating particles */}
-        {PARTICLES.map((p) => (
+        {particles.map((p) => (
           <motion.div
             key={p.id}
             className="absolute rounded-full bg-indigo-400 dark:bg-indigo-300"
@@ -125,16 +149,21 @@ export default function HeroSection() {
         ))}
       </div>
 
-      <div className="container relative z-10 pt-24 pb-16">
-        <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
+      {/* Spacer for fixed navbar */}
+      <div className="h-20 lg:h-24 flex-shrink-0" />
+
+      {/* Centered content wrapper */}
+      <div className="flex-1 flex items-center justify-center w-full">
+        <div className="container relative z-10 py-12 lg:py-16">
+        <div className={`flex flex-col ${showProfileBlock ? "lg:flex-row items-center gap-12 lg:gap-20" : "items-center text-center max-w-4xl mx-auto"}`}>
           {/* Text */}
           <motion.div
-            className="flex-1 text-center lg:text-left"
+            className={`flex-1 ${showProfileBlock ? "text-center lg:text-left" : "text-center"}`}
             variants={containerVariants}
             initial="hidden"
             animate="visible"
           >
-            <motion.div variants={itemVariants} className="flex items-center justify-center lg:justify-start mb-6">
+            <motion.div variants={itemVariants} className={`flex items-center mb-6 ${showProfileBlock ? "justify-center lg:justify-start" : "justify-center"}`}>
               <span className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border border-indigo-500/30 bg-indigo-500/10 text-indigo-400 dark:text-indigo-300">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
@@ -144,21 +173,21 @@ export default function HeroSection() {
               </span>
             </motion.div>
 
-            <motion.h1 variants={itemVariants} className="hero-title text-[var(--foreground)] mb-2">
+            <motion.h1 variants={itemVariants} className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[var(--foreground)] mb-2">
               Hi, I&apos;m{" "}
-              <span className="gradient-text">{personalInfo.name.split(" ")[0]}</span>
+              <span className="gradient-text">{personalInfo.name}</span>
             </motion.h1>
 
-            <motion.div variants={itemVariants} className="text-xl sm:text-2xl md:text-3xl font-bold text-[var(--muted-foreground)] mb-6 h-10 flex items-center justify-center lg:justify-start">
+            <motion.div variants={itemVariants} className={`text-lg sm:text-2xl md:text-3xl font-bold text-[var(--muted-foreground)] mb-6 h-10 flex items-center ${showProfileBlock ? "justify-center lg:justify-start" : "justify-center"}`}>
               <span>{displayText}</span>
               <span className="ml-1 w-0.5 h-7 bg-indigo-500 inline-block animate-blink" aria-hidden="true" />
             </motion.div>
 
-            <motion.p variants={itemVariants} className="text-base sm:text-lg text-[var(--muted-foreground)] leading-relaxed max-w-xl mx-auto lg:mx-0 mb-8">
+            <motion.p variants={itemVariants} className={`text-sm sm:text-base md:text-lg text-[var(--muted-foreground)] leading-relaxed mb-8 ${showProfileBlock ? "max-w-xl mx-auto lg:mx-0" : "max-w-2xl mx-auto"}`}>
               {heroContent.description}
             </motion.p>
 
-            <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start mb-10">
+            <motion.div variants={itemVariants} className={`flex flex-col sm:flex-row gap-3 mb-10 ${showProfileBlock ? "justify-center lg:justify-start" : "justify-center"}`}>
               <a href="#projects" className="btn btn-primary"
                 onClick={e => { e.preventDefault(); document.getElementById("projects")?.scrollIntoView({ behavior: "smooth" }); }}>
                 <Sparkles className="w-4 h-4" />
@@ -175,7 +204,7 @@ export default function HeroSection() {
               </a>
             </motion.div>
 
-            <motion.div variants={itemVariants} className="flex items-center gap-3 justify-center lg:justify-start">
+            <motion.div variants={itemVariants} className={`flex items-center gap-3 ${showProfileBlock ? "justify-center lg:justify-start" : "justify-center"}`}>
               <span className="text-xs text-[var(--muted-foreground)] font-medium uppercase tracking-wider">Find me on</span>
               <div className="flex items-center gap-2">
                 {socials.map(({ Icon, href, label, hoverClass }) => (
@@ -192,74 +221,93 @@ export default function HeroSection() {
           </motion.div>
 
           {/* Premium Avatar Visual */}
-          <motion.div
-            className="flex-shrink-0 relative"
-            initial={{ opacity: 0, scale: 0.8, x: 40 }}
-            animate={{ opacity: 1, scale: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-          >
-            <div className="relative w-72 h-72 sm:w-80 sm:h-80 lg:w-96 lg:h-96">
-              {/* Outer glow ring */}
-              <div className="absolute inset-0 rounded-full bg-gradient-to-br from-indigo-500/20 via-purple-500/10 to-transparent blur-2xl" />
+          {showProfileBlock && (
+            <motion.div
+              className="flex-shrink-0 relative"
+              initial={{ opacity: 0, scale: 0.8, x: 40 }}
+              animate={{ opacity: 1, scale: 1, x: 0 }}
+              transition={{ duration: 0.8, delay: 0.4 }}
+            >
+              <div className="relative w-64 h-64 sm:w-80 sm:h-80 lg:w-96 lg:h-96">
+                {/* Outer glow ring */}
+                <div className="absolute inset-0 rounded-full bg-gradient-to-br from-indigo-500/20 via-purple-500/10 to-transparent blur-2xl" />
 
-              {/* Rotating dashed rings */}
-              <motion.div className="absolute inset-0 rounded-full border-2 border-dashed border-indigo-500/20"
-                animate={{ rotate: 360 }} transition={{ duration: 20, repeat: Infinity, ease: "linear" }} />
-              <motion.div className="absolute inset-6 rounded-full border border-dashed border-purple-500/20"
-                animate={{ rotate: -360 }} transition={{ duration: 15, repeat: Infinity, ease: "linear" }} />
-              <motion.div className="absolute inset-12 rounded-full border border-dotted border-cyan-500/15"
-                animate={{ rotate: 360 }} transition={{ duration: 25, repeat: Infinity, ease: "linear" }} />
+                {/* Rotating dashed rings */}
+                <motion.div className="absolute inset-0 rounded-full border-2 border-dashed border-indigo-500/20"
+                  animate={{ rotate: 360 }} transition={{ duration: 20, repeat: Infinity, ease: "linear" }} />
+                <motion.div className="absolute inset-6 rounded-full border border-dashed border-purple-500/20"
+                  animate={{ rotate: -360 }} transition={{ duration: 15, repeat: Infinity, ease: "linear" }} />
+                <motion.div className="absolute inset-12 rounded-full border border-dotted border-cyan-500/15"
+                  animate={{ rotate: 360 }} transition={{ duration: 25, repeat: Infinity, ease: "linear" }} />
 
-              {/* Avatar core */}
-              <div className="absolute inset-16 rounded-full overflow-hidden shadow-2xl shadow-indigo-500/30">
-                {/* Gradient background */}
-                <div className="w-full h-full bg-gradient-to-br from-indigo-600 via-purple-700 to-indigo-900 flex flex-col items-center justify-center relative">
-                  {/* Code icon grid decoration */}
-                  <div className="absolute inset-0 opacity-10">
-                    <div className="grid grid-cols-4 gap-1 p-2 h-full">
-                      {Array.from({ length: 16 }).map((_, i) => (
-                        <div key={i} className="rounded bg-white/20" />
-                      ))}
+                {/* Avatar core */}
+                <div className="absolute inset-16 rounded-full overflow-hidden shadow-2xl shadow-indigo-500/30 flex items-center justify-center bg-slate-900">
+                  {personalInfo.avatar ? (
+                    <img
+                      src={personalInfo.avatar}
+                      alt={personalInfo.name}
+                      className="w-full h-full object-cover"
+                      style={{ objectPosition: "50% 25%" }}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
+                    />
+                  ) : (
+                    /* Gradient background with initials fallback */
+                    <div className="w-full h-full bg-gradient-to-br from-indigo-600 via-purple-700 to-indigo-900 flex flex-col items-center justify-center relative">
+                      {/* Code icon grid decoration */}
+                      <div className="absolute inset-0 opacity-10">
+                        <div className="grid grid-cols-4 gap-1 p-2 h-full">
+                          {Array.from({ length: 16 }).map((_, i) => (
+                            <div key={i} className="rounded bg-white/20" />
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Icons row */}
+                      <div className="flex items-center gap-2 mb-2 relative z-10">
+                        <Code2 className="w-5 h-5 text-indigo-200 opacity-70" />
+                        <Server className="w-5 h-5 text-purple-200 opacity-70" />
+                        <Layers className="w-5 h-5 text-cyan-200 opacity-70" />
+                      </div>
+
+                      {/* Dynamic Initials */}
+                      <span className="text-5xl sm:text-6xl font-black text-white select-none relative z-10 drop-shadow-lg tracking-tight">
+                        {personalInfo.name
+                          .split(" ")
+                          .map((n) => n[0])
+                          .join("")
+                          .slice(0, 2)
+                          .toUpperCase()}
+                      </span>
+                      <span className="text-[10px] text-indigo-200/70 font-mono uppercase tracking-[0.2em] mt-1 relative z-10">
+                        {personalInfo.title?.split(" ").slice(0, 2).join(" ") || "Full Stack"}
+                      </span>
+
+                      {/* Inner glow */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-indigo-900/50 to-transparent" />
                     </div>
-                  </div>
-
-                  {/* Icons row */}
-                  <div className="flex items-center gap-2 mb-2 relative z-10">
-                    <Code2 className="w-5 h-5 text-indigo-200 opacity-70" />
-                    <Server className="w-5 h-5 text-purple-200 opacity-70" />
-                    <Layers className="w-5 h-5 text-cyan-200 opacity-70" />
-                  </div>
-
-                  {/* Initials */}
-                  <span className="text-5xl sm:text-6xl font-black text-white select-none relative z-10 drop-shadow-lg tracking-tight">
-                    AP
-                  </span>
-                  <span className="text-[10px] text-indigo-200/70 font-mono uppercase tracking-[0.2em] mt-1 relative z-10">
-                    Full Stack
-                  </span>
-
-                  {/* Inner glow */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-indigo-900/50 to-transparent" />
+                  )}
                 </div>
+
+                {/* Animated glowing dot */}
+                <motion.div
+                  className="absolute top-14 right-14 w-3 h-3 rounded-full bg-green-400 shadow-lg shadow-green-400/50"
+                  animate={{ scale: [1, 1.3, 1], opacity: [1, 0.6, 1] }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                />
+
+                {/* Tech chips with brand colors */}
+                {TECH_CHIPS.map(({ label, pos, delay, color, dot }) => (
+                  <motion.div key={label} className={`absolute ${pos} flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r ${color} border text-[11px] font-semibold shadow-lg backdrop-blur-sm`}
+                    animate={{ y: [0, -6, 0] }} transition={{ duration: 3, repeat: Infinity, delay, ease: "easeInOut" }}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${dot} inline-block`} />
+                    {label}
+                  </motion.div>
+                ))}
               </div>
-
-              {/* Animated glowing dot */}
-              <motion.div
-                className="absolute top-14 right-14 w-3 h-3 rounded-full bg-green-400 shadow-lg shadow-green-400/50"
-                animate={{ scale: [1, 1.3, 1], opacity: [1, 0.6, 1] }}
-                transition={{ duration: 2, repeat: Infinity }}
-              />
-
-              {/* Tech chips with brand colors */}
-              {TECH_CHIPS.map(({ label, pos, delay, color, dot }) => (
-                <motion.div key={label} className={`absolute ${pos} flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r ${color} border text-[11px] font-semibold shadow-lg backdrop-blur-sm`}
-                  animate={{ y: [0, -6, 0] }} transition={{ duration: 3, repeat: Infinity, delay, ease: "easeInOut" }}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${dot} inline-block`} />
-                  {label}
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
+            </motion.div>
+          )}
         </div>
 
         {/* Tech badges */}
@@ -278,6 +326,7 @@ export default function HeroSection() {
             ))}
           </div>
         </motion.div>
+      </div>
       </div>
 
       {/* Scroll indicator */}

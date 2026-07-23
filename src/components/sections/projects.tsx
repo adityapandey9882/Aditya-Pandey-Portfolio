@@ -46,9 +46,20 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
       className="card group relative overflow-hidden flex flex-col h-full p-0"
     >
       {/* Gradient header banner */}
-      <div className={`relative h-28 bg-gradient-to-br ${CATEGORY_GRADIENT[gradientKey]} flex items-end p-4 overflow-hidden rounded-t-2xl`}>
+      <div className={cn("relative h-28 flex items-end p-4 overflow-hidden rounded-t-2xl bg-gradient-to-br", CATEGORY_GRADIENT[gradientKey])}>
+        {project.imageUrl && (
+          <>
+            <img 
+              src={project.imageUrl} 
+              alt={project.title} 
+              className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
+            />
+            {/* Soft overlay gradient on top of the image to ensure readability */}
+            <div className="absolute inset-0 bg-black/45 backdrop-blur-[0.5px] transition-opacity group-hover:opacity-90" />
+          </>
+        )}
         {/* Decorative noise */}
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E\")" }} />
+        <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E\")" }} />
         <div className="absolute top-3 right-3 flex items-center gap-1.5">
           {project.featured && (
             <div className="flex items-center gap-1 bg-white/20 backdrop-blur-sm text-white text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full">

@@ -40,7 +40,7 @@ export default function TestimonialsSection() {
             >
               {/* Quote decoration */}
               <span className="absolute top-4 right-4 text-6xl font-serif text-indigo-500/10 select-none leading-none">
-                "
+                &ldquo;
               </span>
 
               {/* Stars */}

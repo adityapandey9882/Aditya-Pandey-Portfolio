@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { motion, AnimatePresence } from "framer-motion";
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePortfolio } from "@/lib/portfolio-context";
+import { usePathname, useRouter } from "next/navigation";
 import { GithubIcon, LinkedInIcon } from "@/components/ui/social-icons";
 
 
@@ -42,6 +43,8 @@ const allNavLinks = [
 ];
 
 export default function Navbar() {
+  const router = useRouter();
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -49,13 +52,39 @@ export default function Navbar() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   
-  const { theme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const { data } = usePortfolio();
   const { personalInfo, socialLinks } = data;
 
+  const [logoTapCount, setLogoTapCount] = useState(0);
+  const logoTapTimeout = useRef<NodeJS.Timeout | null>(null);
+
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
   }, []);
+
+  const handleLogoClick = (e: React.MouseEvent) => {
+    const requiredClicks = parseInt(
+      (typeof window !== "undefined" && localStorage.getItem("admin_gesture_clicks")) || "6",
+      10
+    );
+
+    setLogoTapCount((prev) => {
+      const next = prev + 1;
+      if (next >= requiredClicks) {
+        e.preventDefault();
+        router.push("/admin?unlock=aditya");
+        return 0;
+      }
+      return next;
+    });
+
+    if (logoTapTimeout.current) clearTimeout(logoTapTimeout.current);
+    logoTapTimeout.current = setTimeout(() => {
+      setLogoTapCount(0);
+    }, 1500);
+  };
 
   const handleScroll = useCallback(() => {
     setScrolled(window.scrollY > 20);
@@ -100,10 +129,14 @@ export default function Navbar() {
   const handleNavClick = (href: string) => {
     setMobileOpen(false);
     setDropdownOpen(false);
-    const id = href.replace("#", "");
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (pathname === "/") {
+      const id = href.replace("#", "");
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } else {
+      router.push("/" + href);
     }
   };
 
@@ -119,36 +152,34 @@ export default function Navbar() {
         transition={{ duration: 0.5, ease: "easeOut" }}
         className={cn(
           "fixed top-0 left-0 right-0 z-50 transition-all duration-300 pointer-events-none",
-          scrolled ? "pt-3" : "pt-5"
+          scrolled
+            ? "py-3 bg-[var(--background)]/85 backdrop-blur-md shadow-sm border-b border-[var(--border)]/40"
+            : "py-5 bg-transparent"
         )}
         role="banner"
       >
         <div className="container flex justify-center">
           <div
-            className={cn(
-              "w-full max-w-5xl flex items-center justify-between pointer-events-auto rounded-full transition-all duration-300 px-6 py-2 border",
-              scrolled
-                ? "glass border-[var(--border)] shadow-[0_10px_30px_-10px_rgba(99,102,241,0.2)] bg-[rgba(255,255,255,0.75)] dark:bg-[rgba(3,7,12,0.75)]"
-                : "bg-transparent border-transparent shadow-none"
-            )}
+            className="w-full max-w-6xl flex items-center justify-between gap-3 lg:gap-6 pointer-events-auto px-5 sm:px-6 py-1"
           >
             {/* Logo */}
             <Link
               href="/"
-              className="flex items-center gap-2 group"
+              onClick={handleLogoClick}
+              className="flex items-center gap-3 group shrink-0"
               aria-label="Aditya Pandey Portfolio Home"
             >
-              <div className="w-8.5 h-8.5 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg group-hover:shadow-indigo-500/40 transition-shadow duration-300">
-                <Code2 className="w-4.5 h-4.5 text-white" />
+              <div className="h-[36px] sm:h-[40px] w-auto flex-shrink-0 flex items-center justify-center">
+                <img src="/images/logo.png" alt="Logo" className="h-full w-auto object-contain" />
               </div>
-              <span className="font-bold text-[var(--foreground)] text-base hidden sm:block">
-                Aditya<span className="gradient-text">.</span>
+              <span className="font-bold text-[var(--foreground)] text-base whitespace-nowrap shrink-0 hidden sm:inline-block">
+                {personalInfo.name}<span className="gradient-text">.</span>
               </span>
             </Link>
 
             {/* Desktop nav */}
             <nav
-              className="hidden lg:flex items-center gap-0.5 relative"
+              className="hidden lg:flex items-center gap-1 xl:gap-1.5 relative shrink"
               aria-label="Main navigation"
               onMouseLeave={() => setHoveredIndex(null)}
             >
@@ -160,7 +191,7 @@ export default function Navbar() {
                     onClick={() => handleNavClick(link.href)}
                     onMouseEnter={() => setHoveredIndex(idx)}
                     className={cn(
-                      "px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors duration-200 relative cursor-pointer",
+                      "px-3 py-1 rounded-full text-xs font-medium transition-colors duration-200 relative cursor-pointer whitespace-nowrap",
                       isActive
                         ? "text-[var(--accent)] font-semibold"
                         : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
@@ -205,7 +236,7 @@ export default function Navbar() {
               >
                 <button
                   className={cn(
-                    "px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors duration-200 flex items-center gap-1 cursor-pointer relative",
+                    "px-3 py-1 rounded-full text-xs font-medium transition-colors duration-200 flex items-center gap-1 cursor-pointer relative whitespace-nowrap",
                     isDropdownActive
                       ? "text-[var(--accent)] font-semibold"
                       : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
@@ -275,9 +306,9 @@ export default function Navbar() {
             </nav>
 
             {/* Right side actions */}
-            <div className="flex items-center gap-1.5 pointer-events-auto">
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 pointer-events-auto">
               {/* Social links - visible on large screens */}
-              <div className="hidden xl:flex items-center gap-1 mr-1">
+              <div className="hidden xl:flex items-center gap-1.5 mr-0.5">
                 <a
                   href={socialLinks.github}
                   target="_blank"
@@ -304,7 +335,7 @@ export default function Navbar() {
                   const el = document.getElementById("contact");
                   if (el) el.scrollIntoView({ behavior: "smooth" });
                 }}
-                className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-105 transition-all duration-200 cursor-pointer border-0"
+                className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-105 transition-all duration-200 cursor-pointer border-0 shrink-0"
               >
                 <ExternalLink className="w-3 h-3" />
                 Hire Me
@@ -313,11 +344,11 @@ export default function Navbar() {
               {/* Theme toggle */}
               {mounted && (
                 <button
-                  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)] transition-all duration-200 cursor-pointer"
+                  onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)] transition-all duration-200 cursor-pointer"
                   aria-label="Toggle theme"
                 >
-                  {theme === "dark" ? (
+                  {resolvedTheme === "dark" ? (
                     <Sun className="w-4 h-4" />
                   ) : (
                     <Moon className="w-4 h-4" />
@@ -401,7 +432,7 @@ export default function Navbar() {
               {/* Bottom details */}
               <div className="space-y-4 pt-6 border-t border-[var(--border)]">
                 <div className="text-[11px] text-[var(--muted-foreground)]">
-                  <p className="font-semibold text-[var(--foreground)] mb-1">Let's connect</p>
+                  <p className="font-semibold text-[var(--foreground)] mb-1">Let&apos;s connect</p>
                   <a href={`mailto:${personalInfo.email}`} className="hover:underline">
                     {personalInfo.email}
                   </a>

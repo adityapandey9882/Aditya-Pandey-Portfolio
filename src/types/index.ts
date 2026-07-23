@@ -32,6 +32,8 @@ export interface HeroContent {
   ctaSecondary: string;
   ctaTertiary: string;
   techBadges: string[];
+  typingTitles: string[];
+  showProfileBlock?: boolean;
 }
 
 export interface AboutContent {
@@ -141,6 +143,7 @@ export interface SEOConfig {
   ogImage: string;
   twitterHandle?: string;
   googleAnalyticsId?: string;
+  googleVerification?: string;
 }
 
 export interface PortfolioData {

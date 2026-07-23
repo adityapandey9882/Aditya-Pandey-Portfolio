@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { usePortfolio } from "@/lib/portfolio-context";
 import { Skill } from "@/types";
 import { Plus, Trash2 } from "lucide-react";
@@ -12,13 +12,20 @@ function newSkill(): Skill {
 }
 
 export default function AdminSkills() {
-  const { data, updateData } = usePortfolio();
-  const [skills, setSkills] = useState<Skill[]>([...data.skills]);
+  const { draftData, setDraftData, saveChanges } = usePortfolio();
+  const skills = draftData.skills;
   const [saved, setSaved] = useState(false);
   const [filter, setFilter] = useState<string>("all");
+6
+  const setSkills = (updater: React.SetStateAction<Skill[]>) => {
+    setDraftData(prev => ({
+      ...prev,
+      skills: typeof updater === "function" ? updater(prev.skills) : updater
+    }));
+  };
 
   const save = () => {
-    updateData({ ...data, skills });
+    saveChanges();
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -54,7 +61,7 @@ export default function AdminSkills() {
       <div className="space-y-3">
         {displayed.map((skill) => (
           <div key={skill.id} className="card flex flex-col sm:flex-row gap-3 items-start sm:items-center py-3">
-            <input className="input flex-1 min-w-0" placeholder="Skill name" value={skill.name}
+            <input className="input flex-1 min-w-0" placeholder="Enter skill name" value={skill.name}
               onChange={e => update(skill.id, "name", e.target.value)} />
             <select className="input w-36" value={skill.category}
               onChange={e => update(skill.id, "category", e.target.value as Skill["category"])}>
