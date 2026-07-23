@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /api/admin/
 
-Sitemap: https://adityapandey.dev/sitemap.xml
+Sitemap: https://adityathecoder.in/sitemap.xml

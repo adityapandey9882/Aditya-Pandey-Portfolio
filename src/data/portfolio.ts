@@ -555,7 +555,7 @@ export const defaultPortfolioData: PortfolioData = {
   ],
 
   seoConfig: {
-    siteUrl: "https://adityapandey.dev",
+    siteUrl: "https://adityathecoder.in",
     siteName: "Aditya Pandey — Software Developer & Full Stack Engineer",
     title:
       "Aditya Pandey — Software Developer | Java, Spring Boot, React, Next.js",

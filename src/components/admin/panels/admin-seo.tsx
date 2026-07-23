@@ -54,6 +54,7 @@ export default function AdminSEO() {
         <Field label="Meta Description" id="seo-desc" value={seo.description} placeholder="A compelling description of your portfolio for search engines" onChange={v => setSeo(s => ({ ...s, description: v }))} multiline />
         <Field label="OG Image Path" id="seo-og" value={seo.ogImage} placeholder="/images/og-image.jpg" onChange={v => setSeo(s => ({ ...s, ogImage: v }))} />
         <Field label="Twitter Handle" id="seo-tw" value={seo.twitterHandle || ""} placeholder="@your_handle" onChange={v => setSeo(s => ({ ...s, twitterHandle: v }))} />
+        <Field label="Google Site Verification Code / HTML Tag Content" id="seo-google" value={seo.googleVerification || ""} placeholder="e.g. HLZMhC_8pk84Hv_LU6w7G1IViAjzL23w16v..." onChange={v => setSeo(s => ({ ...s, googleVerification: v }))} />
         <div>
           <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">Keywords (comma separated)</label>
           <textarea rows={3} className="input resize-none font-mono text-xs"
