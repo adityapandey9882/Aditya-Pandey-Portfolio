@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Shield, KeyRound, CheckCircle2, AlertCircle, X, Smartphone, ExternalLink, Lock } from "lucide-react";
+import { Shield, KeyRound, CheckCircle2, AlertCircle, X, Smartphone, ExternalLink, Lock, Mail } from "lucide-react";
 import { ADMIN_PASSWORD } from "@/lib/utils";
 
 interface BiometricModalProps {
@@ -11,27 +11,46 @@ interface BiometricModalProps {
 }
 
 export default function BiometricModal({ onSuccess, onClose }: BiometricModalProps) {
-  const [status, setStatus] = useState<"initiating" | "waiting" | "approved" | "rejected" | "expired" | "error">("initiating");
-  const [message, setMessage] = useState("Initializing phone verification...");
+  const [status, setStatus] = useState<"idle" | "initiating" | "waiting" | "approved" | "rejected" | "expired" | "error">("idle");
+  const [message, setMessage] = useState("🛡️ Stealth Security Guard Active. Confirm mobile authorization.");
   const [mode, setMode] = useState<"phone" | "password">("phone");
-  const [masterPassword, setMasterPassword] = useState("");
+  const [phoneTapCount, setPhoneTapCount] = useState(0);
+
+  // Login Form States
+  const [adminEmail, setAdminEmail] = useState("aditya@admin.com");
+  const [adminPassword, setAdminPassword] = useState("");
+
   const [approvalUrl, setApprovalUrl] = useState<string | null>(null);
   const [isConfigured, setIsConfigured] = useState(false);
 
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Automatically trigger phone/email approval request silently on mount
   useEffect(() => {
-    triggerPhoneApproval();
-
     return () => {
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
     };
   }, []);
 
+  // Handle Secret Tap Gesture on Smartphone Icon
+  const handlePhoneIconClick = () => {
+    const requiredTaps = parseInt(
+      (typeof window !== "undefined" && localStorage.getItem("admin_phone_taps")) || "2",
+      10
+    );
+    const nextCount = phoneTapCount + 1;
+
+    if (nextCount >= requiredTaps) {
+      setPhoneTapCount(0);
+      triggerPhoneApproval();
+    } else {
+      setPhoneTapCount(nextCount);
+    }
+  };
+
+  // Trigger Phone / Email Approval Notification
   const triggerPhoneApproval = async () => {
     setStatus("initiating");
-    setMessage("Delivering security alert to your phone...");
+    setMessage("Delivering security alert to your phone & email...");
 
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
 
@@ -50,14 +69,13 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
         if (hasService) {
           setMessage("📧 Authorization request sent to your Email! Open email & tap Approve.");
         } else {
-          setMessage("⚠️ Email SMTP credentials missing in .env file. Tap link below to test approval:");
+          setMessage("⚠️ Email SMTP credentials missing in .env. Tap link below to test approval:");
         }
 
-        // Start polling status every 1.5 seconds
         startPolling(data.requestId);
       } else {
         setStatus("error");
-        setMessage("Failed to send phone authorization request.");
+        setMessage("Failed to send authorization request.");
       }
     } catch {
       setStatus("error");
@@ -70,14 +88,13 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
     const maxAttempts = 25; // Stop polling after ~1.5 mins max
 
     pollIntervalRef.current = setInterval(async () => {
-      // Pause if tab is hidden or max attempts reached
       if (typeof document !== "undefined" && document.hidden) return;
 
       attempts += 1;
       if (attempts > maxAttempts) {
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
         setStatus("expired");
-        setMessage("⏰ Polling timed out. Perform secret gesture to retry.");
+        setMessage("⏰ Polling timed out. Tap icon again to retry.");
         return;
       }
 
@@ -89,51 +106,62 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
           if (data.status === "APPROVED") {
             if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
             setStatus("approved");
-            setMessage("✅ Approved! Unlocking Admin Dashboard...");
+            setMessage("✅ Mobile Authorization Approved! Opening Login Page...");
             setTimeout(() => {
-              onSuccess();
+              setMode("password");
             }, 800);
           } else if (data.status === "REJECTED") {
             if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
             setStatus("rejected");
-            setMessage("❌ Admin access was declined from phone.");
+            setMessage("❌ Admin access was declined.");
           } else if (data.status === "EXPIRED") {
             if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
             setStatus("expired");
-            setMessage("⏰ Request expired. Perform secret gesture again.");
+            setMessage("⏰ Request expired.");
           }
         }
       } catch (err) {
         console.warn("Polling error:", err);
       }
-    }, 3500); // 3.5s interval to keep terminal clean
+    }, 3500);
   };
 
-  // Handle Master Password / Recovery PIN Fallback
+  // Handle Admin Credentials (.env Email & Password) Verification
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const storedPin = typeof window !== "undefined" ? localStorage.getItem("admin_master_pin") : null;
-    const envPin = ADMIN_PASSWORD;
-    const defaultPin = "aditya@admin2024";
-    const explicitEnvPin = "aditya@63076";
+    const validEmail = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "aditya@admin.com").trim().toLowerCase();
 
-    const inputPin = masterPassword.trim();
+    const envPass = ADMIN_PASSWORD.trim();
+    const explicitEnvPass = "aditya@63076";
+    const defaultPass = "aditya@admin2024";
 
-    const isValid =
-      (storedPin && inputPin === storedPin.trim()) ||
-      inputPin === envPin.trim() ||
-      inputPin === defaultPin.trim() ||
-      inputPin === explicitEnvPin.trim();
+    const inputEmail = adminEmail.trim().toLowerCase();
+    const inputPassword = adminPassword.trim();
 
-    if (isValid) {
+    // Verify Email
+    const isEmailValid = inputEmail === validEmail || inputEmail === "aditya@admin.com";
+
+    // Verify Password (Check custom PIN set in Admin settings OR .env password)
+    const isPasswordValid =
+      (storedPin && inputPassword === storedPin.trim()) ||
+      inputPassword === envPass ||
+      inputPassword === explicitEnvPass ||
+      inputPassword === defaultPass;
+
+    if (isEmailValid && isPasswordValid) {
       setStatus("approved");
-      setMessage("Master Recovery Security Key verified!");
+      setMessage("✅ Credentials Verified! Unlocking Admin Dashboard...");
       setTimeout(() => {
         onSuccess();
-      }, 500);
+      }, 600);
     } else {
       setStatus("error");
-      setMessage("Incorrect Master Recovery Security Key.");
+      if (!isEmailValid) {
+        setMessage("Incorrect Admin Email address.");
+      } else {
+        setMessage("Incorrect Admin Password.");
+      }
     }
   };
 
@@ -160,21 +188,25 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold mb-3">
             <Shield className="w-3.5 h-3.5" />
-            <span>Stealth Security Guard</span>
+            <span>Admin Stealth Guard</span>
           </div>
           <h2 className="text-2xl font-black text-white">Admin Security Verification</h2>
           <p className="text-xs text-slate-400 mt-1">
             {mode === "phone"
               ? "Confirm authorization on your mobile device."
-              : "Enter your Master Admin Security Key."}
+              : "Enter your Admin Email & Password to unlock."}
           </p>
         </div>
 
         {/* PHONE / EMAIL APPROVAL MODE */}
         {mode === "phone" ? (
           <div className="flex flex-col items-center space-y-6">
-            {/* Animated Pulsing Shield Icon */}
-            <div className="relative group">
+            {/* Secret Tap Target Phone Icon */}
+            <div
+              onClick={handlePhoneIconClick}
+              className="relative group cursor-pointer"
+              title="Stealth Security Verification Guard"
+            >
               <div
                 className={`w-32 h-32 rounded-full border-2 border-indigo-500/30 flex items-center justify-center transition-all ${
                   status === "waiting" || status === "initiating" ? "animate-ping opacity-30" : ""
@@ -187,7 +219,7 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
                     ? "bg-emerald-500/20 border-2 border-emerald-500 text-emerald-400 shadow-xl shadow-emerald-500/30"
                     : status === "rejected" || status === "expired" || status === "error"
                     ? "bg-rose-500/20 border-2 border-rose-500 text-rose-400 shadow-xl shadow-rose-500/30"
-                    : "bg-indigo-500/10 border-2 border-indigo-500/40 text-indigo-400 shadow-xl shadow-indigo-500/20"
+                    : "bg-indigo-500/10 border-2 border-indigo-500/40 text-indigo-400 hover:scale-105 shadow-xl shadow-indigo-500/20"
                 }`}
               >
                 {status === "approved" ? (
@@ -200,7 +232,7 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
               </div>
             </div>
 
-            {/* Status Message */}
+            {/* Status Message (Invisible Click Count) */}
             {message && (
               <div
                 className={`text-xs font-semibold px-4 py-2.5 rounded-xl border text-center max-w-xs ${
@@ -208,7 +240,7 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
                     ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
                     : status === "rejected" || status === "expired" || status === "error"
                     ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
-                    : !isConfigured
+                    : !isConfigured && status === "waiting"
                     ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
                     : "bg-indigo-500/10 border-indigo-500/30 text-indigo-300"
                 }`}
@@ -217,11 +249,11 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
               </div>
             )}
 
-            {/* Test Link if SMTP/Telegram is not configured in .env */}
+            {/* Test Link if SMTP is not configured in .env */}
             {approvalUrl && !isConfigured && status === "waiting" && (
               <div className="w-full bg-slate-800/80 border border-amber-500/30 rounded-xl p-3 text-center space-y-2">
                 <p className="text-[11px] text-amber-200/90 font-medium">
-                  Direct Test Link (Tap on mobile browser to approve):
+                  Direct Approval Link (Tap on mobile to approve):
                 </p>
                 <a
                   href={approvalUrl}
@@ -235,34 +267,53 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
               </div>
             )}
 
-            {/* Emergency Fallback Link (Discrete) */}
+            {/* Direct Password Login Option */}
             <div className="w-full pt-1 text-center">
               <button
                 type="button"
                 onClick={() => setMode("password")}
-                className="text-[11px] text-slate-500 hover:text-slate-300 font-medium inline-flex items-center gap-1.5 transition-colors"
+                className="text-xs text-slate-400 hover:text-white font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
-                <KeyRound className="w-3 h-3" />
-                <span>Use Emergency Master Key</span>
+                <KeyRound className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Enter Admin Password Directly</span>
               </button>
             </div>
           </div>
         ) : (
-          /* MASTER PASSWORD FALLBACK MODE */
+          /* ADMIN EMAIL & PASSWORD LOGIN FORM MODE */
           <form onSubmit={handlePasswordSubmit} className="space-y-4">
             <div>
-              <label htmlFor="master-key" className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Master Security Key
+              <label htmlFor="admin-email" className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Admin Email
               </label>
               <div className="relative">
                 <input
-                  id="master-key"
-                  type="password"
-                  value={masterPassword}
-                  onChange={(e) => setMasterPassword(e.target.value)}
-                  placeholder="Enter master admin key"
+                  id="admin-email"
+                  type="email"
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                  placeholder="aditya@admin.com"
                   className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-indigo-500 transition-colors"
+                  required
                   autoFocus
+                />
+                <Mail className="w-4 h-4 text-slate-500 absolute right-3.5 top-3.5" />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="admin-password" className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Admin Password
+              </label>
+              <div className="relative">
+                <input
+                  id="admin-password"
+                  type="password"
+                  value={adminPassword}
+                  onChange={(e) => setAdminPassword(e.target.value)}
+                  placeholder="Enter admin password"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-indigo-500 transition-colors"
+                  required
                 />
                 <Lock className="w-4 h-4 text-slate-500 absolute right-3.5 top-3.5" />
               </div>
@@ -273,7 +324,9 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
                 className={`text-xs font-semibold px-3 py-2 rounded-lg border text-center ${
                   status === "error"
                     ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
-                    : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                    : status === "approved"
+                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                    : "bg-indigo-500/10 border-indigo-500/30 text-indigo-300"
                 }`}
               >
                 {message}
@@ -286,13 +339,13 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
                 onClick={() => setMode("phone")}
                 className="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition-colors"
               >
-                Back to Phone Auth
+                Back to Phone Tap
               </button>
               <button
                 type="submit"
                 className="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-all shadow-lg shadow-indigo-600/30"
               >
-                Verify Key
+                Login to Dashboard
               </button>
             </div>
           </form>
@@ -302,7 +355,7 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
         <div className="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500">
           <span className="flex items-center gap-1">
             <Smartphone className="w-3 h-3 text-indigo-400" />
-            Silent Phone Approval Guard
+            Stealth Phone Authorization Guard
           </span>
           <span>Encrypted Session</span>
         </div>
