@@ -54,12 +54,25 @@ export default function AdminPersonal() {
   const [showPinText, setShowPinText] = useState(false);
   const [pinSaved, setPinSaved] = useState(false);
 
-  const savePin = () => {
-    if (customPin.trim()) {
-      localStorage.setItem("admin_master_pin", customPin.trim());
+  const savePin = async () => {
+    const pinVal = customPin.trim();
+    if (pinVal) {
+      localStorage.setItem("admin_master_pin", pinVal);
     } else {
       localStorage.removeItem("admin_master_pin");
     }
+
+    // Call API to sync PIN directly into .env file
+    try {
+      await fetch("/api/admin/update-pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: pinVal || "aditya@63076" }),
+      });
+    } catch (err) {
+      console.warn("Could not sync PIN to .env:", err);
+    }
+
     const clicksNum = Math.max(3, parseInt(gestureClicks, 10) || 4);
     localStorage.setItem("admin_gesture_clicks", clicksNum.toString());
     setGestureClicks(clicksNum.toString());
@@ -72,9 +85,21 @@ export default function AdminPersonal() {
     setTimeout(() => setPinSaved(false), 2000);
   };
 
-  const resetPin = () => {
+  const resetPin = async () => {
     localStorage.removeItem("admin_master_pin");
     setCustomPin("");
+
+    // Reset .env PIN back to aditya@63076
+    try {
+      await fetch("/api/admin/update-pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: "aditya@63076" }),
+      });
+    } catch (err) {
+      console.warn("Could not reset PIN in .env:", err);
+    }
+
     setPinSaved(true);
     setTimeout(() => setPinSaved(false), 2000);
   };

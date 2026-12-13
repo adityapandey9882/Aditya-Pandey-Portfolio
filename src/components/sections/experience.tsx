@@ -1,7 +1,8 @@
 "use client";
 
+import SectionTitle from "@/components/ui/section-title";
 import { useRef } from "react";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, useScroll, useSpring } from "framer-motion";
 import { Briefcase, MapPin, Calendar, ChevronRight } from "lucide-react";
 import { usePortfolio } from "@/lib/portfolio-context";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,11 @@ export default function ExperienceSection() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
 
+  // The timeline "draws" itself as the list scrolls through the viewport
+  const listRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: listRef, offset: ["start 0.75", "end 0.6"] });
+  const lineScale = useSpring(scrollYProgress, { stiffness: 110, damping: 26, mass: 0.4 });
+
   return (
     <section id="experience" className="section-padding" aria-label="Work experience">
       <div className="container" ref={ref}>
@@ -32,27 +38,44 @@ export default function ExperienceSection() {
             <Briefcase className="w-3.5 h-3.5" />
             Experience
           </div>
-          <h2 className="section-title">Professional Journey</h2>
+          <SectionTitle text="Professional Journey" />
           <div className="divider mx-auto" />
         </motion.div>
 
-        <div className="max-w-3xl mx-auto">
-          {data.experiences.map((exp, i) => (
+        <div ref={listRef} className="relative max-w-3xl mx-auto">
+          {/* Timeline track + the glowing part that fills in on scroll */}
+          {data.experiences.length > 0 && (
+            <>
+              <div aria-hidden="true" className="absolute left-4 top-4 bottom-4 w-px -translate-x-1/2 bg-[var(--border)]" />
+              <motion.div
+                aria-hidden="true"
+                style={{ scaleY: lineScale }}
+                className="absolute left-4 top-4 bottom-4 w-[2px] -translate-x-1/2 origin-top rounded-full bg-gradient-to-b from-indigo-400 via-fuchsia-400 to-cyan-400 shadow-[0_0_14px_rgba(129,140,248,0.75)]"
+              />
+            </>
+          )}
+
+          {data.experiences.map((exp) => (
             <motion.div
               key={exp.id}
-              initial={{ opacity: 0, x: -30 }}
-              animate={inView ? { opacity: 1, x: 0 } : {}}
-              transition={{ duration: 0.6, delay: i * 0.15 }}
-              className="relative pl-12 pb-12 last:pb-0"
+              initial={{ opacity: 0, x: 40, rotateY: -8 }}
+              whileInView={{ opacity: 1, x: 0, rotateY: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.7, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+              className="relative pl-12 pb-12 last:pb-0 [perspective:1200px]"
             >
-              {/* Timeline line */}
-              {i < data.experiences.length - 1 && (
-                <div className="absolute left-4 top-10 bottom-0 w-0.5 bg-gradient-to-b from-indigo-500/50 to-transparent" />
-              )}
-
               {/* Timeline dot */}
-              <div className="absolute left-0 top-1 w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-                <Briefcase className="w-3.5 h-3.5 text-white" />
+              <div className="absolute left-0 top-1 w-8 h-8">
+                <span aria-hidden="true" className="timeline-ping absolute inset-0 rounded-full bg-indigo-500/40" />
+                <motion.div
+                  initial={{ scale: 0 }}
+                  whileInView={{ scale: 1 }}
+                  viewport={{ once: true, margin: "-60px" }}
+                  transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.15 }}
+                  className="relative w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 ring-4 ring-[var(--background)] flex items-center justify-center shadow-[0_0_20px_rgba(99,102,241,0.6)]"
+                >
+                  <Briefcase className="w-3.5 h-3.5 text-white" />
+                </motion.div>
               </div>
 
               {/* Card */}

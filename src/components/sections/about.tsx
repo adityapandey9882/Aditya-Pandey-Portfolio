@@ -1,5 +1,6 @@
 "use client";
 
+import SectionTitle from "@/components/ui/section-title";
 import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { User, Target, Zap, Coffee, BookOpen, GitBranch, BarChart3 } from "lucide-react";
@@ -41,7 +42,7 @@ export default function AboutSection() {
             <User className="w-3.5 h-3.5" />
             About Me
           </div>
-          <h2 className="section-title">The Story Behind the Code</h2>
+          <SectionTitle text="The Story Behind the Code" />
           <div className="divider mx-auto" />
         </motion.div>
 

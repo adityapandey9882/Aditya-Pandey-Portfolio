@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import SectionTitle from "@/components/ui/section-title";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { motion, useInView } from "framer-motion";
 import { Cpu, Globe, Database, Wrench, Brain, Zap } from "lucide-react";
 import { usePortfolio } from "@/lib/portfolio-context";
@@ -95,25 +96,25 @@ export function ThreeDTagCloud({
   onTagClick: (category: string) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [tags, setTags] = useState<Tag[]>([]);
-  
+  const tagEls = useRef<(HTMLButtonElement | null)[]>([]);
+
   const isDraggingRef = useRef(false);
   const prevMouseRef = useRef({ x: 0, y: 0 });
   const velocityRef = useRef({ x: 0, y: 0 });
   const autoSpinAngleRef = useRef(0);
 
-  // Initialize tags on a sphere using Fibonacci sphere algorithm
-  useEffect(() => {
-    if (skills.length === 0) return;
+  const R = 135; // sphere radius
+  const D = 300; // camera distance
+
+  // Starting positions on a Fibonacci sphere. Only used for the first paint;
+  // after that the frame loop owns the positions (kept in a ref, see below).
+  const tags = useMemo<Tag[]>(() => {
     const N = skills.length;
-    const R = 135; // Radius of the sphere
-    const phi = Math.PI * (3 - Math.sqrt(5)); // Golden angle
-    
-    const initialTags = skills.map((skill, i) => {
-      const y = 1 - (i / (N - 1)) * 2; // y from 1 to -1
+    const phi = Math.PI * (3 - Math.sqrt(5)); // golden angle
+    return skills.map((skill, i) => {
+      const y = N > 1 ? 1 - (i / (N - 1)) * 2 : 0;
       const radius = Math.sqrt(1 - y * y);
       const theta = phi * i;
-      
       return {
         id: skill.id,
         name: skill.name,
@@ -123,71 +124,79 @@ export function ThreeDTagCloud({
         z: Math.sin(theta) * radius * R,
       };
     });
-    
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTags(initialTags);
   }, [skills]);
 
-  // Frame loop for physics-based momentum rotation
+  const project = (t: { x: number; y: number; z: number }) => ({
+    transform: `translate3d(${t.x.toFixed(1)}px, ${t.y.toFixed(1)}px, 0) scale(${(D / (D - t.z)).toFixed(3)})`,
+    opacity: (0.2 + (0.8 * (t.z + R)) / (2 * R)).toFixed(3),
+    zIndex: String(Math.round((t.z + R) * 10)),
+  });
+
+  // Frame loop: rotates the sphere by writing styles straight to the DOM.
+  // (It used to setState every frame, re-rendering ~30 buttons 60x/second
+  // forever, which made the whole page scroll choppily.) Pauses off-screen.
   useEffect(() => {
-    let animId: number;
-    
+    const pos = tags.map((t) => ({ x: t.x, y: t.y, z: t.z }));
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let animId = 0;
+    let running = false;
+
     const update = () => {
-      let rx = 0;
-      let ry = 0;
-      
+      let rx: number;
+      let ry: number;
+      const v = velocityRef.current;
       if (isDraggingRef.current) {
-        // Direct rotation when dragging
-        ry = -velocityRef.current.x * 0.005;
-        rx = velocityRef.current.y * 0.005;
-        
-        // Decay drag velocity slightly per frame while dragging
-        velocityRef.current.x *= 0.9;
-        velocityRef.current.y *= 0.9;
+        ry = -v.x * 0.005;
+        rx = v.y * 0.005;
+        v.x *= 0.9;
+        v.y *= 0.9;
       } else {
-        // Decelerate momentum when not dragging
-        velocityRef.current.x *= 0.95;
-        velocityRef.current.y *= 0.95;
-        
-        // Dynamic slow wobble auto-rotation
+        v.x *= 0.95;
+        v.y *= 0.95;
         autoSpinAngleRef.current += 0.003;
-        const autoRx = 0.001 * Math.sin(autoSpinAngleRef.current);
-        const autoRy = 0.001 * Math.cos(autoSpinAngleRef.current);
-        
-        rx = velocityRef.current.y * 0.005 + autoRx;
-        ry = -velocityRef.current.x * 0.005 + autoRy;
+        const auto = reduced ? 0 : 0.001;
+        rx = v.y * 0.005 + auto * Math.sin(autoSpinAngleRef.current);
+        ry = -v.x * 0.005 + auto * Math.cos(autoSpinAngleRef.current);
       }
-      
-      const cosX = Math.cos(rx);
-      const sinX = Math.sin(rx);
-      const cosY = Math.cos(ry);
-      const sinY = Math.sin(ry);
-      
-      setTags(prevTags =>
-        prevTags.map(tag => {
-          // Rotate around X axis
-          const y1 = tag.y * cosX - tag.z * sinX;
-          const z1 = tag.y * sinX + tag.z * cosX;
-          
-          // Rotate around Y axis
-          const x2 = tag.x * cosY + z1 * sinY;
-          const z2 = -tag.x * sinY + z1 * cosY;
-          
-          return {
-            ...tag,
-            x: x2,
-            y: y1,
-            z: z2,
-          };
-        })
-      );
-      
+      const cosX = Math.cos(rx), sinX = Math.sin(rx);
+      const cosY = Math.cos(ry), sinY = Math.sin(ry);
+
+      for (let i = 0; i < pos.length; i++) {
+        const t = pos[i];
+        const y1 = t.y * cosX - t.z * sinX;
+        const z1 = t.y * sinX + t.z * cosX;
+        const x2 = t.x * cosY + z1 * sinY;
+        t.z = -t.x * sinY + z1 * cosY;
+        t.x = x2;
+        t.y = y1;
+        const el = tagEls.current[i];
+        if (el) {
+          const p = project(t);
+          el.style.transform = p.transform;
+          el.style.opacity = p.opacity;
+          el.style.zIndex = p.zIndex;
+        }
+      }
       animId = requestAnimationFrame(update);
     };
-    
-    animId = requestAnimationFrame(update);
-    return () => cancelAnimationFrame(animId);
-  }, []);
+
+    const start = () => {
+      if (running) return;
+      running = true;
+      animId = requestAnimationFrame(update);
+    };
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(animId);
+    };
+
+    const io = new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop()), { rootMargin: "100px" });
+    if (containerRef.current) io.observe(containerRef.current);
+    return () => {
+      io.disconnect();
+      stop();
+    };
+  }, [tags]);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     isDraggingRef.current = true;
@@ -197,14 +206,7 @@ export function ThreeDTagCloud({
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isDraggingRef.current) return;
-    const deltaX = e.clientX - prevMouseRef.current.x;
-    const deltaY = e.clientY - prevMouseRef.current.y;
-    
-    velocityRef.current = {
-      x: deltaX,
-      y: deltaY,
-    };
-    
+    velocityRef.current = { x: e.clientX - prevMouseRef.current.x, y: e.clientY - prevMouseRef.current.y };
     prevMouseRef.current = { x: e.clientX, y: e.clientY };
   };
 
@@ -222,14 +224,7 @@ export function ThreeDTagCloud({
 
   const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
     if (!isDraggingRef.current || e.touches.length === 0) return;
-    const deltaX = e.touches[0].clientX - prevMouseRef.current.x;
-    const deltaY = e.touches[0].clientY - prevMouseRef.current.y;
-    
-    velocityRef.current = {
-      x: deltaX,
-      y: deltaY,
-    };
-    
+    velocityRef.current = { x: e.touches[0].clientX - prevMouseRef.current.x, y: e.touches[0].clientY - prevMouseRef.current.y };
     prevMouseRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
 
@@ -237,11 +232,11 @@ export function ThreeDTagCloud({
     isDraggingRef.current = false;
   };
 
-  const D = 300; // Camera distance
-
   return (
     <div
       ref={containerRef}
+      // Lenis must not hijack touch drags meant for spinning the sphere
+      data-lenis-prevent-touch
       className="relative w-full h-[360px] sm:h-[400px] flex items-center justify-center overflow-hidden select-none cursor-grab active:cursor-grabbing touch-none"
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
@@ -252,34 +247,30 @@ export function ThreeDTagCloud({
       onTouchEnd={handleTouchEnd}
     >
       {/* Visual background center glow */}
-      <div className="absolute w-48 h-48 rounded-full bg-indigo-500/5 blur-3xl" />
-      
+      <div className="absolute w-48 h-48 rounded-full bg-[radial-gradient(circle,rgba(99,102,241,0.12),transparent_70%)]" />
+
       {/* Decorative orbital rings */}
       <div className="absolute w-[280px] h-[280px] rounded-full border border-indigo-500/5 dark:border-indigo-500/10 pointer-events-none animate-[spin_40s_linear_infinite]" />
       <div className="absolute w-[220px] h-[220px] rounded-full border border-dashed border-purple-500/5 dark:border-purple-500/10 pointer-events-none animate-[spin_25s_linear_infinite_reverse]" />
-      
-      {tags.map(tag => {
-        const scale = D / (D - tag.z);
-        const opacity = 0.2 + 0.8 * (tag.z + 135) / 270;
-        const zIndex = Math.round((tag.z + 135) * 10);
+
+      {tags.map((tag, i) => {
         const isActive = tag.category === activeCategory;
-        
+        const p = project(tag);
         return (
           <button
             key={tag.id}
+            ref={(el) => {
+              tagEls.current[i] = el;
+            }}
             onClick={() => {
               if (Math.abs(velocityRef.current.x) < 2 && Math.abs(velocityRef.current.y) < 2) {
                 onTagClick(tag.category);
               }
             }}
-            style={{
-              position: 'absolute',
-              transform: `translate3d(${tag.x}px, ${tag.y}px, 0px) scale(${scale})`,
-              opacity: opacity,
-              zIndex: zIndex,
-            }}
+            style={{ position: "absolute", transform: p.transform, opacity: p.opacity, zIndex: p.zIndex }}
             className={cn(
-              "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all duration-300 pointer-events-auto cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.05)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.35)]",
+              // Never transition transform/opacity here: they change every frame
+              "px-3 py-1.5 rounded-full text-xs font-semibold border transition-[color,background-color,border-color,box-shadow] duration-300 pointer-events-auto cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.05)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.35)]",
               getTagColors(tag.category, isActive)
             )}
           >
@@ -317,7 +308,7 @@ export default function SkillsSection() {
             <Cpu className="w-3.5 h-3.5" />
             Technical Skills
           </div>
-          <h2 className="section-title">Tools of My Trade</h2>
+          <SectionTitle text="Tools of My Trade" />
           <div className="divider mx-auto" />
           <p className="section-description mx-auto">
             A curated set of technologies I use to architect and build production-quality software.

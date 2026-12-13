@@ -1,7 +1,8 @@
 "use client";
 
+import SectionTitle from "@/components/ui/section-title";
 import { useRef } from "react";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, useScroll, useSpring } from "framer-motion";
 import { GraduationCap, MapPin, Calendar, Award, BookOpen } from "lucide-react";
 import { usePortfolio } from "@/lib/portfolio-context";
 
@@ -9,6 +10,11 @@ export default function EducationSection() {
   const { data } = usePortfolio();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
+
+  // Timeline line fills in as the list scrolls past
+  const listRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: listRef, offset: ["start 0.75", "end 0.6"] });
+  const lineScale = useSpring(scrollYProgress, { stiffness: 110, damping: 26, mass: 0.4 });
 
   return (
     <section id="education" className="section-padding bg-[var(--muted)]/20" aria-label="Education">
@@ -23,23 +29,44 @@ export default function EducationSection() {
             <GraduationCap className="w-3.5 h-3.5" />
             Education
           </div>
-          <h2 className="section-title">Academic Background</h2>
+          <SectionTitle text="Academic Background" />
           <div className="divider mx-auto" />
         </motion.div>
 
-        <div className="max-w-3xl mx-auto space-y-6">
-          {data.education.map((edu, i) => (
+        <div ref={listRef} className="relative max-w-3xl mx-auto space-y-8 sm:pl-12">
+          {data.education.length > 0 && (
+            <>
+              <div aria-hidden="true" className="hidden sm:block absolute left-4 top-6 bottom-6 w-px -translate-x-1/2 bg-[var(--border)]" />
+              <motion.div
+                aria-hidden="true"
+                style={{ scaleY: lineScale }}
+                className="hidden sm:block absolute left-4 top-6 bottom-6 w-[2px] -translate-x-1/2 origin-top rounded-full bg-gradient-to-b from-cyan-400 via-indigo-400 to-fuchsia-400 shadow-[0_0_14px_rgba(129,140,248,0.75)]"
+              />
+            </>
+          )}
+
+          {data.education.map((edu) => (
+            <div key={edu.id} className="relative">
+            {/* Timeline node */}
+            <motion.span
+              aria-hidden="true"
+              initial={{ scale: 0 }}
+              whileInView={{ scale: 1 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.1 }}
+              className="hidden sm:block absolute -left-8 top-6 w-4 h-4 -translate-x-1/2 rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 ring-4 ring-[var(--background)] shadow-[0_0_16px_rgba(56,189,248,0.7)]"
+            />
             <motion.article
-              key={edu.id}
-              initial={{ opacity: 0, y: 30 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.6, delay: i * 0.15 }}
+              initial={{ opacity: 0, x: 40, rotateY: -8 }}
+              whileInView={{ opacity: 1, x: 0, rotateY: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
               className="card group"
             >
               <div className="flex flex-col sm:flex-row gap-4">
                 {/* Icon */}
                 <div className="flex-shrink-0">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/20 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/20 flex items-center justify-center transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110">
                     <GraduationCap className="w-6 h-6 text-indigo-400" />
                   </div>
                 </div>
@@ -108,6 +135,7 @@ export default function EducationSection() {
                 </div>
               </div>
             </motion.article>
+            </div>
           ))}
         </div>
       </div>

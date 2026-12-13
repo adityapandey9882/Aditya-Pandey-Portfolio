@@ -1,5 +1,7 @@
 "use client";
 
+import SectionTitle from "@/components/ui/section-title";
+import { scrollToId } from "@/lib/smooth-scroll";
 import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { FileText, Download, Eye, ArrowRight, Briefcase, GraduationCap, Code2, Star } from "lucide-react";
@@ -32,7 +34,7 @@ export default function ResumeSection() {
             <FileText className="w-3.5 h-3.5" />
             Resume
           </div>
-          <h2 className="section-title">Download My Resume</h2>
+          <SectionTitle text="Download My Resume" />
           <div className="divider mx-auto" />
           <p className="section-description mx-auto">
             A comprehensive overview of my skills, projects, experience, and education — ready to impress.
@@ -169,7 +171,7 @@ export default function ResumeSection() {
                 Want to discuss?{" "}
                 <a
                   href="#contact"
-                  onClick={(e) => { e.preventDefault(); document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" }); }}
+                  onClick={(e) => { e.preventDefault(); scrollToId("contact"); }}
                   className="text-[var(--accent)] hover:underline inline-flex items-center gap-1"
                 >
                   Reach out directly <ArrowRight className="w-3.5 h-3.5" />

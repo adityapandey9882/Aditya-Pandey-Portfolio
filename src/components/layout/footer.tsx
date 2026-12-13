@@ -92,7 +92,25 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-4">
+        {/* Giant wordmark: outlined name, lit by a gradient that follows the pointer */}
+        <motion.div
+          aria-hidden="true"
+          initial={{ opacity: 0, y: 40 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-40px" }}
+          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
+          className="footer-wordmark mt-14 select-none"
+          onPointerMove={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.style.setProperty("--wx", `${e.clientX - r.left}px`);
+            e.currentTarget.style.setProperty("--wy", `${e.clientY - r.top}px`);
+          }}
+        >
+          <span className="footer-wordmark-outline">{personalInfo.name}</span>
+          <span className="footer-wordmark-fill">{personalInfo.name}</span>
+        </motion.div>
+
+        <div className="mt-6 pt-8 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-sm text-[var(--muted-foreground)] flex items-center gap-1 flex-wrap">
             © {year}{" "}
             <span className="font-semibold text-[var(--foreground)]">{personalInfo.name}</span>

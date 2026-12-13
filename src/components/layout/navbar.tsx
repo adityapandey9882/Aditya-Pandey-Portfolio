@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { scrollToId } from "@/lib/smooth-scroll";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { motion, AnimatePresence } from "framer-motion";
@@ -86,32 +87,31 @@ export default function Navbar() {
     }, 1500);
   };
 
-  const handleScroll = useCallback(() => {
-    setScrolled(window.scrollY > 20);
-
-    const sectionIds = allNavLinks.map((l) => l.href.replace("#", ""));
-    let found = false;
-    for (const id of [...sectionIds].reverse()) {
-      const el = document.getElementById(id);
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= window.innerHeight * 0.45) {
-          setActiveSection(id);
-          found = true;
-          break;
-        }
-      }
-    }
-    // If nothing found (at very top), default to "home"
-    if (!found && window.scrollY < 80) {
-      setActiveSection("home");
-    }
+  // "Scrolled" style: reading scrollY is cheap and doesn't force layout.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Active link: an IntersectionObserver watches a thin line at 45% of the
+  // viewport. (This used to call getBoundingClientRect on every section on
+  // every scroll event, forcing a layout each frame and making scrolling jerky.)
   useEffect(() => {
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [handleScroll]);
+    if (pathname !== "/") return;
+    const ids = allNavLinks.map((l) => l.href.replace("#", ""));
+    const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
+    if (els.length === 0) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActiveSection(e.target.id);
+      },
+      { rootMargin: "-45% 0px -54% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [pathname]);
 
   // Handle click outside dropdown
   useEffect(() => {
@@ -131,10 +131,7 @@ export default function Navbar() {
     setDropdownOpen(false);
     if (pathname === "/") {
       const id = href.replace("#", "");
-      const el = document.getElementById(id);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      scrollToId(id);
     } else {
       router.push("/" + href);
     }
@@ -151,16 +148,19 @@ export default function Navbar() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
         className={cn(
-          "fixed top-0 left-0 right-0 z-50 transition-all duration-300 pointer-events-none",
-          scrolled
-            ? "py-3 bg-[var(--background)]/85 backdrop-blur-md shadow-sm border-b border-[var(--border)]/40"
-            : "py-5 bg-transparent"
+          "fixed top-0 left-0 right-0 z-50 transition-[padding] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none",
+          scrolled ? "py-3" : "py-5"
         )}
         role="banner"
       >
         <div className="container flex justify-center">
           <div
-            className="w-full max-w-6xl flex items-center justify-between gap-3 lg:gap-6 pointer-events-auto px-5 sm:px-6 py-1"
+            className={cn(
+              "w-full flex items-center justify-between gap-3 lg:gap-6 pointer-events-auto rounded-2xl border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              scrolled
+                ? "max-w-5xl px-4 sm:px-5 py-2 border-[color-mix(in_srgb,var(--foreground)_9%,transparent)] bg-[color-mix(in_srgb,var(--background)_82%,transparent)] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_12px_40px_-12px_rgba(0,0,0,0.45)]"
+                : "max-w-6xl px-5 sm:px-6 py-1 border-transparent bg-transparent"
+            )}
           >
             {/* Logo */}
             <Link
@@ -331,11 +331,8 @@ export default function Navbar() {
 
               {/* Hire Me CTA */}
               <button
-                onClick={() => {
-                  const el = document.getElementById("contact");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                }}
-                className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-105 transition-all duration-200 cursor-pointer border-0 shrink-0"
+                onClick={() => scrollToId("contact")}
+                className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_0_0_1px_rgba(99,102,241,0.5),0_6px_20px_-6px_rgba(99,102,241,0.7)] hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_0_1px_rgba(129,140,248,0.7),0_10px_28px_-6px_rgba(99,102,241,0.85)] transition-all duration-300 cursor-pointer border-0 shrink-0"
               >
                 <ExternalLink className="w-3 h-3" />
                 Hire Me

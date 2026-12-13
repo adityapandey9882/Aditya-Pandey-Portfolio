@@ -1,5 +1,6 @@
 "use client";
 
+import SectionTitle from "@/components/ui/section-title";
 import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { Award, ExternalLink, Calendar } from "lucide-react";
@@ -23,7 +24,7 @@ export default function CertificationsSection() {
             <Award className="w-3.5 h-3.5" />
             Certifications
           </div>
-          <h2 className="section-title">Credentials & Certifications</h2>
+          <SectionTitle text="Credentials & Certifications" />
           <div className="divider mx-auto" />
         </motion.div>
 
@@ -31,16 +32,18 @@ export default function CertificationsSection() {
           {data.certifications.map((cert, i) => (
             <motion.article
               key={cert.id}
-              initial={{ opacity: 0, y: 30, scale: 0.95 }}
-              animate={inView ? { opacity: 1, y: 0, scale: 1 } : {}}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="card flex flex-col group relative overflow-hidden"
+              initial={{ opacity: 0, y: 40, rotateX: 14, scale: 0.94 }}
+              whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.7, delay: (i % 4) * 0.09, ease: [0.22, 1, 0.36, 1] }}
+              className="card holo-card flex flex-col group relative overflow-hidden"
             >
-              {/* Top accent bar */}
-              <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-indigo-500 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              {/* Holographic sheen that sweeps across on hover */}
+              <div aria-hidden="true" className="holo-sheen" />
 
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/20 flex items-center justify-center mb-4">
-                <Award className="w-5 h-5 text-amber-400" />
+              <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/20 flex items-center justify-center mb-4 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6">
+                <span aria-hidden="true" className="absolute inset-0 rounded-xl bg-amber-400/30 blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                <Award className="relative w-5 h-5 text-amber-400" />
               </div>
 
               <h3 className="font-bold text-[var(--foreground)] text-sm leading-snug mb-2 flex-1">

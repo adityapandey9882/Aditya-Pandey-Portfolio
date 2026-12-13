@@ -136,6 +136,7 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
     e.preventDefault();
     const storedPin = typeof window !== "undefined" ? localStorage.getItem("admin_master_pin") : null;
     const envPass = ADMIN_PASSWORD.trim();
+    const envMasterPin = (process.env.NEXT_PUBLIC_ADMIN_MASTER_PIN || "").trim();
     const explicitEnvPass = "aditya@63076";
     const defaultPass = "aditya@admin2024";
 
@@ -143,6 +144,7 @@ export default function BiometricModal({ onSuccess, onClose }: BiometricModalPro
 
     const isValid =
       (storedPin && inputPin === storedPin.trim()) ||
+      (envMasterPin && inputPin === envMasterPin) ||
       inputPin === envPass ||
       inputPin === explicitEnvPass ||
       inputPin === defaultPass;

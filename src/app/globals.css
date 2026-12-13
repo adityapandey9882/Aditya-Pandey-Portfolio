@@ -1,15 +1,18 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@500;600;700;800;900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Desktop-width screens with little height (e.g. 1366x768 laptops, where the
+   browser leaves ~630px). Used to keep the whole hero above the fold. */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 800px));
 
 /* ============================================================
    CSS CUSTOM PROPERTIES — DESIGN TOKENS
    ============================================================ */
 :root {
-  --background: #ffffff;
-  --foreground: #0f172a;
-  --card: #f8fafc;
+  --background: #fbfbfd;
+  --foreground: #0b0f1a;
+  --card: #ffffff;
   --card-foreground: #0f172a;
   --border: #e2e8f0;
   --muted: #f1f5f9;
@@ -42,12 +45,12 @@
 
 
 .dark {
-  --background: #030712;
-  --foreground: #f1f5f9;
-  --card: #0f172a;
-  --card-foreground: #f1f5f9;
-  --border: #1e293b;
-  --muted: #1e293b;
+  --background: #05060b;
+  --foreground: #f4f5fb;
+  --card: #0b0d16;
+  --card-foreground: #f4f5fb;
+  --border: #1a1e2e;
+  --muted: #11141f;
   --muted-foreground: #94a3b8;
   --accent: #818cf8;
   --accent-hover: #6366f1;
@@ -62,6 +65,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "JetBrains Mono", "Fira Code", monospace;
 }
 
@@ -85,6 +90,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
   transition: background-color 0.3s ease, color 0.3s ease;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv11", "ss01", "ss03";
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 ::selection {
@@ -252,12 +264,15 @@ body {
 }
 
 .btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 24px;
-  border-radius: 8px;
+  padding: 11px 24px;
+  border-radius: 12px;
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.025em;
@@ -270,22 +285,48 @@ body {
 .btn-primary {
   background: var(--gradient-primary);
   color: white;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 0 0 1px rgba(99, 102, 241, 0.5),
+    0 8px 24px -6px rgba(99, 102, 241, 0.55);
+}
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn-primary:hover::after {
+  transform: translateX(120%);
 }
 .btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.5);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 0 1px rgba(129, 140, 248, 0.7),
+    0 14px 34px -8px rgba(99, 102, 241, 0.7);
 }
 .btn-secondary {
-  background: transparent;
+  background: color-mix(in srgb, var(--card) 60%, transparent);
   color: var(--foreground);
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .btn-secondary:hover {
   border-color: var(--accent);
   color: var(--accent);
   background: var(--accent-subtle);
   transform: translateY(-1px);
+}
+.btn-lg {
+  padding: 14px 28px;
+  font-size: 0.9rem;
+  border-radius: 14px;
 }
 .btn-ghost {
   background: transparent;
@@ -298,17 +339,65 @@ body {
 
 /* Card styles */
 .card {
+  position: relative;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 1.5rem;
-  transition: all 0.3s ease;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease;
   box-shadow: var(--shadow-sm);
 }
+.dark .card {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 40%),
+    var(--card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.4);
+}
 .card:hover {
-  border-color: rgba(99, 102, 241, 0.35);
-  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(99, 102, 241, 0.08), 0 0 20px rgba(99, 102, 241, 0.08);
-  transform: translateY(-3px);
+  border-color: rgba(99, 102, 241, 0.3);
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(99, 102, 241, 0.06), 0 24px 48px -20px rgba(99, 102, 241, 0.25);
+  transform: translateY(-4px);
+}
+
+/* Spotlight — a soft light that follows the pointer over each card,
+   plus a glowing border segment. Enabled by <PremiumEffects />. */
+.spotlight-on .card::before,
+.spotlight-on .card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.spotlight-on .card::after {
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(129, 140, 248, 0.09), transparent 45%);
+}
+.spotlight-on .card::before {
+  inset: -1px;
+  padding: 1px;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(165, 180, 252, 0.75), rgba(168, 85, 247, 0.25) 40%, transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  z-index: 1;
+}
+.spotlight-on .card:hover::before,
+.spotlight-on .card:hover::after {
+  opacity: 1;
+}
+
+/* While the pointer drives the 3D tilt, follow it quickly */
+.card.is-tilting {
+  will-change: transform;
+  transition:
+    transform 0.14s ease-out,
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease;
 }
 
 /* Section heading */
@@ -316,19 +405,34 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.75rem;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.12), rgba(99, 102, 241, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 24px -8px rgba(99, 102, 241, 0.5);
+  font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.18em;
   color: #6366f1;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+.dark .section-label {
+  color: #a5b4fc;
 }
 .section-title {
-  font-size: clamp(1.75rem, 4vw, 2.75rem);
-  font-weight: 800;
-  line-height: 1.15;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.6vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
   color: var(--foreground);
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  background: linear-gradient(180deg, var(--foreground) 30%, color-mix(in srgb, var(--foreground) 55%, transparent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-wrap: balance;
 }
 .section-description {
   font-size: 1.0625rem;
@@ -360,11 +464,12 @@ body {
 
 /* Divider */
 .divider {
-  width: 48px;
-  height: 3px;
-  background: var(--gradient-primary);
+  width: 120px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #818cf8, #a855f7, transparent);
+  box-shadow: 0 0 12px rgba(129, 140, 248, 0.6);
   border-radius: 9999px;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
 }
 
 /* Progress bar */
@@ -429,7 +534,7 @@ body {
   align-items: center;
   gap: 4px;
   padding: 3px 10px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 0.75rem;
   font-weight: 500;
   background: var(--muted);
@@ -856,4 +961,382 @@ body {
 /* Enhanced section transitions */
 .section-padding {
   scroll-margin-top: 80px;
+}
+
+
+/* ============================================================
+   PREMIUM UPGRADE — AMBIENT LAYERS & MOTION
+   ============================================================ */
+
+/* Fixed ambient light behind the whole site (no blur filters — cheap to paint) */
+.ambient-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+/* Static on purpose: three viewport-sized layers animating forever kept the
+   compositor busy on every frame and made scrolling stutter on laptop GPUs. */
+.ambient-blob {
+  position: absolute;
+  border-radius: 9999px;
+}
+.ambient-blob-1 {
+  width: 70vmax;
+  height: 70vmax;
+  top: -30vmax;
+  left: -20vmax;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.13), transparent 60%);
+}
+.ambient-blob-2 {
+  width: 60vmax;
+  height: 60vmax;
+  bottom: -30vmax;
+  right: -20vmax;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.10), transparent 60%);
+}
+.ambient-blob-3 {
+  width: 40vmax;
+  height: 40vmax;
+  top: 40%;
+  left: 55%;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.06), transparent 60%);
+}
+:root:not(.dark) .ambient-blob {
+  opacity: 0.55;
+}
+
+/* Film grain */
+.grain-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  /* No mix-blend-mode: blending a full-screen layer over the animated 3D
+     canvas forced a whole-screen re-composite every frame (scroll jank). */
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.dark .grain-layer {
+  opacity: 0.035;
+}
+
+/* Grid that fades out from the center */
+.grid-fade {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--foreground) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 7%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+}
+
+/* Animated gradient text */
+.text-shimmer {
+  background: linear-gradient(100deg, #818cf8 0%, #c084fc 25%, #f0abfc 45%, #818cf8 65%, #22d3ee 85%, #818cf8 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: text-shimmer 8s linear infinite;
+}
+@keyframes text-shimmer {
+  from { background-position: 0% 50%; }
+  to   { background-position: 250% 50%; }
+}
+
+.font-display { font-family: var(--font-display); }
+.font-serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Infinite marquee */
+.marquee {
+  display: flex;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.marquee-track {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.75rem;
+  padding-right: 0.75rem;
+  animation: marquee 32s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-100%); }
+}
+
+/* Rotating conic ring (used around the avatar) */
+@property --ring-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.conic-ring {
+  background: conic-gradient(from var(--ring-angle), transparent 0deg, #818cf8 60deg, #c084fc 120deg, transparent 180deg, transparent 200deg, #22d3ee 260deg, transparent 320deg);
+  animation: ring-spin 6s linear infinite;
+}
+@keyframes ring-spin {
+  to { --ring-angle: 360deg; }
+}
+
+/* Glass surface for floating UI */
+.glass-premium {
+  background: color-mix(in srgb, var(--card) 65%, transparent);
+  border: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 30px -10px rgba(0, 0, 0, 0.35);
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================
+   SMOOTH SCROLL (Lenis)
+   Native smooth scroll must be off while Lenis drives the page,
+   otherwise the two fight and scrolling stutters.
+   ============================================================ */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis {
+  scroll-behavior: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* ============================================================
+   PREMIUM CURSOR (mouse only, see premium-cursor.tsx)
+   ============================================================ */
+html.has-premium-cursor,
+html.has-premium-cursor * {
+  cursor: none !important;
+}
+html.has-premium-cursor input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.has-premium-cursor textarea,
+html.has-premium-cursor [contenteditable="true"] {
+  cursor: text !important;
+}
+
+.premium-cursor-ring,
+.premium-cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  border-radius: 9999px;
+  translate: -50% -50%;
+  mix-blend-mode: difference;
+  will-change: transform;
+}
+.premium-cursor-dot {
+  width: 6px;
+  height: 6px;
+  background: #fff;
+}
+.premium-cursor-ring {
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background: transparent;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+/* Over links/buttons the ring fills and inverts what's under it */
+.premium-cursor-ring[data-mode="link"] {
+  background: #fff;
+  border-color: #fff;
+}
+.premium-cursor-ring[data-mode="card"] {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* ============================================================
+   EXPERIENCE TIMELINE glow dot
+   ============================================================ */
+@keyframes timeline-ping {
+  0% { transform: scale(1); opacity: 0.55; }
+  80%, 100% { transform: scale(2.1); opacity: 0; }
+}
+.timeline-ping {
+  animation: timeline-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .timeline-ping { animation: none; }
+}
+
+/* ============================================================
+   HOLOGRAPHIC CERTIFICATE CARDS
+   A rotating conic border shows on hover, plus an iridescent sheen.
+   ============================================================ */
+@property --holo-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.card.holo-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--holo-angle), #818cf8, #e879f9, #22d3ee, #fbbf24, #818cf8);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+  animation: holo-spin 4s linear infinite;
+  /* Only spin while visible: an animated @property repaints every frame */
+  animation-play-state: paused;
+}
+.card.holo-card:hover::after,
+.card.holo-card:focus-within::after {
+  opacity: 1;
+  animation-play-state: running;
+}
+@keyframes holo-spin {
+  to { --holo-angle: 360deg; }
+}
+.holo-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(129, 140, 248, 0.14) 42%, rgba(232, 121, 249, 0.14) 50%, rgba(34, 211, 238, 0.12) 58%, transparent 70%);
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  transition: background-position 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.holo-card:hover .holo-sheen {
+  background-position: -20% 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card.holo-card::after { animation: none; }
+  .holo-sheen { transition: none; }
+}
+
+/* ============================================================
+   3D SECTION TITLES (section-title.tsx)
+   Chrome smears background-clip:text while an element is in a 3D
+   transform, so the animated words use a solid fill and the
+   top-to-bottom fade comes from a mask on the (static) heading.
+   ============================================================ */
+.section-title.section-title-3d {
+  perspective: 900px;
+  background: none;
+  -webkit-text-fill-color: var(--foreground);
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, rgba(0, 0, 0, 0.55));
+  mask-image: linear-gradient(180deg, #000 30%, rgba(0, 0, 0, 0.55));
+}
+.section-title-3d .st-word {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  padding-bottom: 0.08em;
+}
+
+/* ============================================================
+   DEPTH CARDS: while the pointer tilts a card, its [data-depth]
+   layers lift toward the viewer so the card reads as real 3D.
+   ============================================================ */
+.card.card-depth {
+  transform-style: preserve-3d;
+}
+.card.card-depth [data-depth] {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+}
+.card.card-depth.is-tilting [data-depth="1"] {
+  transform: translateZ(18px);
+}
+.card.card-depth.is-tilting [data-depth="2"] {
+  transform: translateZ(30px) scale(0.97);
+  box-shadow: 0 22px 40px -18px rgba(0, 0, 0, 0.6);
+}
+
+/* ============================================================
+   TESTIMONIAL COVERFLOW: framer-motion drives transform every
+   frame, so the card's own CSS transform transition must be off
+   (otherwise each frame restarts a 0.45s transition = lag).
+   ============================================================ */
+.card.testimonial-card {
+  transition: box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+  backface-visibility: hidden;
+}
+.card.testimonial-card:hover {
+  transform: none;
+}
+
+/* ============================================================
+   FOOTER WORDMARK (footer.tsx)
+   Two stacked copies of the name: a faint outline, and a gradient
+   fill masked to a soft circle around the pointer (--wx/--wy).
+   ============================================================ */
+.footer-wordmark {
+  position: relative;
+  display: grid;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.75rem, 12.5vw, 11rem);
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  text-align: center;
+  white-space: nowrap;
+  --wx: 50%;
+  --wy: 50%;
+}
+.footer-wordmark > span {
+  grid-area: 1 / 1;
+}
+/* A faint solid fill, not -webkit-text-stroke: with the variable font the
+   stroke traces overlapping glyph contours (stray lines inside A, P, d…). */
+.footer-wordmark-outline {
+  color: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.footer-wordmark-fill {
+  background: linear-gradient(100deg, #818cf8, #c084fc 35%, #f0abfc 55%, #22d3ee);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-mask-image: radial-gradient(260px circle at var(--wx) var(--wy), #000 0%, rgba(0, 0, 0, 0.35) 45%, transparent 75%);
+  mask-image: radial-gradient(260px circle at var(--wx) var(--wy), #000 0%, rgba(0, 0, 0, 0.35) 45%, transparent 75%);
+  opacity: 0.55;
+  transition: opacity 0.4s ease;
+}
+.footer-wordmark:hover .footer-wordmark-fill {
+  opacity: 1;
+}
+@media (hover: none) {
+  /* Touch screens: no pointer to follow, show a gentle full fill */
+  .footer-wordmark-fill {
+    -webkit-mask-image: linear-gradient(180deg, #000, transparent);
+    mask-image: linear-gradient(180deg, #000, transparent);
+    opacity: 0.6;
+  }
 }

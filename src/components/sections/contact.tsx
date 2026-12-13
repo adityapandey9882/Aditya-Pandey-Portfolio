@@ -1,5 +1,7 @@
 "use client";
 
+import SectionTitle from "@/components/ui/section-title";
+import Magnetic from "@/components/ui/magnetic";
 import { useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import { Mail, Phone, MapPin, Send, Copy, Check, Download } from "lucide-react";
@@ -61,7 +63,7 @@ export default function ContactSection() {
             <Send className="w-3.5 h-3.5" />
             Contact
           </div>
-          <h2 className="section-title">Let&apos;s Work Together</h2>
+          <SectionTitle text="Let's Work Together" />
           <div className="divider mx-auto" />
           <p className="section-description mx-auto">
             Have a project, job opportunity, or just want to chat? I&apos;d love to hear from you.
@@ -212,10 +214,13 @@ export default function ContactSection() {
                 />
               </div>
 
-              <button type="submit" className="btn btn-primary w-full py-3">
-                <Send className="w-4 h-4" />
-                Send Message
-              </button>
+              <Magnetic strength={0.08} className="flex w-full">
+                <button type="submit" className="group btn btn-primary w-full py-3 overflow-hidden relative">
+                  <span aria-hidden="true" className="absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent group-hover:translate-x-[420%] transition-transform duration-1000 ease-out" />
+                  <Send className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5 group-hover:rotate-12" />
+                  Send Message
+                </button>
+              </Magnetic>
             </form>
           </motion.div>
         </div>
